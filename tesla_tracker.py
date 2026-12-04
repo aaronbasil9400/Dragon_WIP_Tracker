@@ -9,13 +9,14 @@ import wip_store
 
 PRODUCTS = {"630-036-30": "TESLA HC30", "630-036-32": "TESLA HC32", "630-035-40": "TESLA HD"}
 STATUSES = ("PENDING", "RUNNING", "VERIFY", "PASS", "FAIL")
+PART_NUMBER_DASHES = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2013": "-", "\u2212": "-"})
 
 def parse(raw, pn):
     lines = raw.splitlines()
     idx = next((i for i,l in enumerate(lines) if "SerialNo" in l and "CustAssy" in l), None)
     if idx is None:
         raise ValueError("Missing FlexFlow headers")
-    reader = csv.DictReader(io.StringIO("\n".join(lines[idx:])), delimiter="\t" if "\t" in lines[idx] else ",")
+    reader = csv.DictReader(io.StringIO("\n".join(lines[idx:]).lstrip("\ufeff")), delimiter="\t" if "\t" in lines[idx] else ",")
     rows = {}
     seen = set()
     for row in reader:
@@ -23,15 +24,20 @@ def parse(raw, pn):
         sn = row.get("SerialNo")
         if not sn:
             continue
-        if row.get("CustAssy") != pn:
-            raise ValueError("Wrong PN in import")
+        imported_pn = row.get("CustAssy", "")
+        if not imported_pn:
+            continue
+        if imported_pn.translate(PART_NUMBER_DASHES) != pn:
+            raise ValueError(
+                f"Wrong PN on line {idx + reader.line_num}: expected CustAssy {pn}, found {imported_pn!r}."
+            )
         if sn in seen:
             raise ValueError("Duplicate serial number")
         seen.add(sn)
         if row.get("Last State") in ("OTC_TEST", "OTC [NDF]") or row.get("UnitState") in ("QC: OTC_TEST", "BET_DEBUG: OTC [NDF]"):
             rows[sn] = row
     if not seen:
-        raise ValueError("No valid FlexFlow rows")
+        raise ValueError(f"No valid FlexFlow rows with CustAssy {pn}. Rows with a blank CustAssy are skipped.")
     return rows
 
 def change(state, action, data, pn):

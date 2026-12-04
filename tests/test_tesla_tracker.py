@@ -16,8 +16,19 @@ class TrackerTests(unittest.TestCase):
         self.sync(snapshot())
         self.assertEqual(self.state["units"]["SYNTH001"]["status"],"PASS")
     def test_wrong_pn(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "expected CustAssy 630-036-30, found '630-036-32'"):
             self.sync(snapshot("630-036-32"))
+
+    def test_hc32_accepts_spreadsheet_part_number_formatting(self):
+        raw = "\ufeff" + snapshot("630\u2011036\u201132")
+        self.assertIn("SYNTH001", t.parse(raw, "630-036-32"))
+
+    def test_import_skips_blank_part_numbers(self):
+        pn = "630-036-32"
+        raw = snapshot(pn) + "\n   ,SYNTH002,WO2,OTC_TEST"
+        self.assertEqual(set(t.parse(raw, pn)), {"SYNTH001"})
+        with self.assertRaisesRegex(ValueError, "blank CustAssy"):
+            t.parse(snapshot(""), pn)
     def test_status_and_remark_can_be_saved_independently(self):
         self.sync(snapshot())
         unit = self.state["units"]["SYNTH001"]
