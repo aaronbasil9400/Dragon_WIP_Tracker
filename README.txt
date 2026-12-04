@@ -28,9 +28,12 @@ Files Included:
 4. start_wip_server.bat        - Legacy launcher; hands off to the silent launcher.
 5. server.py                   - Python 3 backend + sequential/debug gate validation + smart WIP merge + event logger.
 6. index.html                  - Muji Industrial Minimalist WIP board + Outlook Shift Report + Weekly Audit Report.
-7. wip_state.json              - Auto-created on first run to store current station states and archived SN history.
-8. wip_event_log.jsonl         - Auto-created append-only audit log recording every station click, note, entry, exit, and sync.
-9. server_console.log          - Auto-created; only has content if the server prints output or crashes (check here if the page will not open).
+7. wip_data.json               - Shared state and audit history for all four part numbers, under separate keys in "products".
+8. server_console.log          - Auto-created; check it if the page will not open.
+
+On first startup with no wip_data.json, the server imports wip_state.json,
+wip_event_log.jsonl, and the Tesla JSON files in tracker_data/ if present.
+The original files are retained as backups. Back up wip_data.json for future restores.
 
 Server notes:
 - Dashboard: http://localhost:8080 (other PCs on the floor LAN use http://<THIS_PC_IP>:8080)

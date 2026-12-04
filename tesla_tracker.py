@@ -1,21 +1,20 @@
-"""Independent OTC-only boards; no production data is bundled."""
+"""Tesla boards with sequential OTC and PV testing."""
 import csv
 import datetime
 import io
 import json
-import os
 from pathlib import Path
 from urllib.parse import urlparse
+import wip_store
 
 PRODUCTS = {"630-036-30": "TESLA HC30", "630-036-32": "TESLA HC32", "630-035-40": "TESLA HD"}
-ROOT = Path(__file__).resolve().parent / "tracker_data"
 STATUSES = ("PENDING", "RUNNING", "VERIFY", "PASS", "FAIL")
 
 def parse(raw, pn):
     lines = raw.splitlines()
     idx = next((i for i,l in enumerate(lines) if "SerialNo" in l and "CustAssy" in l), None)
     if idx is None:
-        raise ValueError("Missing MES headers")
+        raise ValueError("Missing FlexFlow headers")
     reader = csv.DictReader(io.StringIO("\n".join(lines[idx:])), delimiter="\t" if "\t" in lines[idx] else ",")
     rows = {}
     seen = set()
@@ -32,25 +31,15 @@ def parse(raw, pn):
         if row.get("Last State") in ("OTC_TEST", "OTC [NDF]") or row.get("UnitState") in ("QC: OTC_TEST", "BET_DEBUG: OTC [NDF]"):
             rows[sn] = row
     if not seen:
-        raise ValueError("No valid MES rows")
+        raise ValueError("No valid FlexFlow rows")
     return rows
-
-def load(pn):
-    path = ROOT / (pn + ".json")
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"units": {}, "events": [], "version": 0}
-
-def save(pn, state):
-    ROOT.mkdir(exist_ok=True)
-    path = ROOT / (pn + ".json")
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
 
 def change(state, action, data, pn):
     if data.get("version") != state["version"]:
         raise ValueError("Board changed; refresh and retry")
     units = state["units"]
     ts = datetime.datetime.now().isoformat(timespec="seconds")
+    cleared_pv = None
     if action == "sync":
         rows = parse(data.get("raw", ""), pn)
         if not rows and not data.get("confirm_empty"):
@@ -58,25 +47,51 @@ def change(state, action, data, pn):
         for sn,u in units.items():
             u["active"] = sn in rows
         for sn,row in rows.items():
-            u = units.setdefault(sn, {"status":"PENDING","tech":"","note":"","updated":""})
+            u = units.setdefault(sn, {"status":"PENDING","pv_status":"PENDING","tech":"","note":"","updated":""})
             u.update(mes=row, active=True)
         event = {"action":"sync","count":len(rows)}
     elif action == "update":
         sn = data.get("sn")
         if sn not in units or not units[sn]["active"]:
             raise ValueError("Unknown or inactive serial")
-        status = data.get("status")
-        if status not in STATUSES:
-            raise ValueError("Invalid OTC status")
-        tech, note = data.get("tech",""), data.get("note","")
-        if not isinstance(tech,str) or not isinstance(note,str) or not tech.strip():
-            raise ValueError("Technician name required")
         u = units[sn]
-        event = {"action":"update","sn":sn,"old":u["status"],"new":status,"tech":tech,"note":note}
-        u.update(status=status,tech=tech,note=note,updated=ts)
+        if not any(field in data for field in ("status", "tech", "note")):
+            raise ValueError("No changes supplied")
+        station = data.get("station", "OTC_TEST")
+        if station not in ("OTC_TEST", "PV"):
+            raise ValueError("Unknown Tesla station")
+        key = "pv_status" if station == "PV" else "status"
+        previous = u.get(key, "PENDING")
+        status = data.get("status", previous)
+        if status not in STATUSES or (station == "PV" and status == "RUNNING"):
+            raise ValueError("Invalid station status")
+        if station == "PV" and "status" in data and status != "PENDING" and u["status"] != "PASS":
+            raise ValueError("OTC must PASS before marking PV")
+        tech = data.get("tech", u["tech"])
+        note = data.get("note", u["note"])
+        if not isinstance(tech, str) or not isinstance(note, str):
+            raise ValueError("Technician and remark must be text")
+        event = {
+            "action": "update", "sn": sn, "old": previous, "new": status,
+            "tech": tech, "note": note,
+        }
+        if "status" in data:
+            event["station"] = station
+            u[key] = status
+            if station == "OTC_TEST" and status != "PASS":
+                previous_pv = u.get("pv_status", "PENDING")
+                if previous_pv != "PENDING":
+                    u["pv_status"] = "PENDING"
+                    cleared_pv = {
+                        "action": "auto_clear", "sn": sn, "station": "PV",
+                        "old": previous_pv, "new": "PENDING", "ts": ts,
+                    }
+        u.update(tech=tech, note=note, updated=ts)
     else:
         raise ValueError("Unknown action")
     state["events"].append(dict(event, ts=ts))
+    if cleared_pv is not None:
+        state["events"].append(cleared_pv)
     state["version"] += 1
     return state
 
@@ -97,7 +112,7 @@ def route(handler, lock, method):
         handler.send_error(404)
         return True
     with lock:
-        state = load(pn)
+        state = wip_store.load_board(pn) or {"units": {}, "events": [], "version": 0}
         if method == "GET" and parts[2] == "state":
             handler._send_json(200,state)
         elif method == "POST" and parts[2] in ("sync","update"):
@@ -109,7 +124,7 @@ def route(handler, lock, method):
                 if not isinstance(data,dict):
                     raise ValueError("Expected JSON object")
                 change(state,parts[2],data,pn)
-                save(pn,state)
+                wip_store.save_board(pn, state)
                 handler._send_json(200,state)
             except (ValueError,TypeError) as exc:
                 handler._send_json(400,{"error":str(exc)})

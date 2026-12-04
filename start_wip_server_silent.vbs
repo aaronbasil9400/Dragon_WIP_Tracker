@@ -1,5 +1,5 @@
 ' ============================================================
-'  RAIDEN 640-423-20 OTC WIP - Silent Server Launcher
+'  Dragon WIP Tracker - Silent Server Launcher
 '  Starts server.py with NO console/CMD window and opens
 '  the dashboard in the default browser.
 '  Double-click this file (or the shortcut) to start.
@@ -16,12 +16,23 @@ baseDir  = fso.GetParentFolderName(WScript.ScriptFullName)
 serverPy = fso.BuildPath(baseDir, "server.py")
 logFile  = fso.BuildPath(baseDir, "server_console.log")
 port     = 8080
-url      = "http://localhost:" & port
+url      = "http://localhost:" & port & "/"
+
+If WScript.Arguments.Count > 0 Then
+    Select Case WScript.Arguments(0)
+        Case "630-036-30", "630-036-32", "630-035-40"
+            url = url & "tesla/" & WScript.Arguments(0)
+        Case Else
+            MsgBox "Unknown Tesla part number: " & WScript.Arguments(0), _
+                   vbExclamation, "Dragon WIP Server"
+            WScript.Quit 1
+    End Select
+End If
 
 ' ---- Sanity check -------------------------------------------------
 If Not fso.FileExists(serverPy) Then
     MsgBox "server.py was not found next to this launcher:" & vbCrLf & serverPy, _
-           vbCritical, "RAIDEN WIP Server"
+           vbCritical, "Dragon WIP Server"
     WScript.Quit 1
 End If
 
@@ -64,7 +75,7 @@ If launcherCmd = "" Then
     If py = "" Then
         MsgBox "Python 3 was not found." & vbCrLf & vbCrLf & _
                "Install Python 3 or add it to PATH, then try again.", _
-               vbCritical, "RAIDEN WIP Server"
+               vbCritical, "Dragon WIP Server"
         WScript.Quit 1
     End If
     launcherCmd = """" & py & """ """ & serverPy & """"
@@ -74,11 +85,11 @@ End If
 ' cmd /c is used only for stdout/stderr redirection; window style 0
 ' makes it completely invisible. No console window is ever shown.
 shell.CurrentDirectory = baseDir
-rc = shell.Run("cmd /c """ & launcherCmd & " >> """ & logFile & """ 2>&1""", 0, False)
+rc = shell.Run("cmd /d /s /c """ & launcherCmd & " >> """ & logFile & """ 2>&1""", 0, False)
 
 If rc <> 0 Then
     MsgBox "The server process could not be started (error " & rc & ").", _
-           vbCritical, "RAIDEN WIP Server"
+           vbCritical, "Dragon WIP Server"
     WScript.Quit 1
 End If
 
@@ -89,6 +100,12 @@ Do While waited < 10000
     waited = waited + 300
     If IsPortListening(port) Then Exit Do
 Loop
+
+If Not IsPortListening(port) Then
+    MsgBox "The server did not start on port " & port & "." & vbCrLf & _
+           "Check " & logFile, vbExclamation, "Dragon WIP Server"
+    WScript.Quit 1
+End If
 
 shell.Run url, 1, False
 
