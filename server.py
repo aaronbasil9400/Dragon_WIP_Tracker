@@ -14,6 +14,7 @@ import os
 import re
 import socket
 import threading
+import tesla_tracker
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -301,12 +302,15 @@ class WIPRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if tesla_tracker.route(self, LOCK, "GET"):
+            return
         parsed = urlparse(self.path)
-        if parsed.path in ("/", "/index.html"):
-            if not os.path.exists(HTML_FILE):
+        if parsed.path in ("/", "/index.html", "/raiden"):
+            page = os.path.join(BASE_DIR, "home.html") if parsed.path == "/" else HTML_FILE
+            if not os.path.exists(page):
                 self.send_error(404, "index.html not found next to server.py")
                 return
-            with open(HTML_FILE, "rb") as f:
+            with open(page, "rb") as f:
                 content = f.read()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -334,6 +338,8 @@ class WIPRequestHandler(BaseHTTPRequestHandler):
         self.send_error(404, "Not Found")
 
     def do_POST(self):
+        if tesla_tracker.route(self, LOCK, "POST"):
+            return
         parsed = urlparse(self.path)
         content_len = int(self.headers.get("Content-Length", 0))
         raw_body = self.rfile.read(content_len).decode("utf-8") if content_len else "{}"
