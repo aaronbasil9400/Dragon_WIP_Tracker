@@ -14,13 +14,13 @@ import os
 import re
 import socket
 import threading
+import tesla_tracker
+import wip_store
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 PORT = 8080
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-STATE_FILE = os.path.join(BASE_DIR, "wip_state.json")
-EVENT_LOG_FILE = os.path.join(BASE_DIR, "wip_event_log.jsonl")
 HTML_FILE = os.path.join(BASE_DIR, "index.html")
 LOCK = threading.Lock()
 
@@ -50,7 +50,7 @@ def now_str():
     return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
-def append_event_log(event_type, sn="", work_order="", mes_queue="", station="", old_val="", new_val="", tech="", note="", client_ip="", details=""):
+def append_event_log(events, event_type, sn="", work_order="", mes_queue="", station="", old_val="", new_val="", tech="", note="", client_ip="", details=""):
     entry = {
         "ts": now_str(),
         "date": datetime.datetime.now().strftime("%Y-%m-%d"),
@@ -66,30 +66,19 @@ def append_event_log(event_type, sn="", work_order="", mes_queue="", station="",
         "client_ip": client_ip,
         "details": details,
     }
-    with open(EVENT_LOG_FILE, "a", encoding="utf-8") as f:
-        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    events.append(entry)
 
 
-def read_event_logs(start_date="", end_date="", limit=1000):
-    if not os.path.exists(EVENT_LOG_FILE):
-        return []
-    events = []
-    with open(EVENT_LOG_FILE, "r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                ev = json.loads(line)
-                ev_date = ev.get("date") or ev.get("ts", "")[:10]
-                if start_date and ev_date < start_date:
-                    continue
-                if end_date and ev_date > end_date:
-                    continue
-                events.append(ev)
-            except json.JSONDecodeError:
-                continue
-    return events[-limit:] if limit else events
+def read_event_logs(events, start_date="", end_date="", limit=1000):
+    matches = []
+    for event in events:
+        date = event.get("date") or event.get("ts", "")[:10]
+        if start_date and date < start_date:
+            continue
+        if end_date and date > end_date:
+            continue
+        matches.append(event)
+    return matches[-limit:] if limit else matches
 
 
 def parse_mes_wip(raw_text):
@@ -103,7 +92,7 @@ def parse_mes_wip(raw_text):
 
     header_idx = next((i for i, l in enumerate(lines) if "SerialNo" in l and "WorkOrder" in l), None)
     if header_idx is None:
-        raise ValueError("Invalid MES WIP format: 'SerialNo' and 'WorkOrder' header not found.")
+        raise ValueError("Invalid FlexFlow WIP format: 'SerialNo' and 'WorkOrder' header not found.")
 
     delimiter = "\t" if "\t" in lines[header_idx] else ","
     reader = csv.DictReader(io.StringIO("\n".join(lines[header_idx:])), delimiter=delimiter)
@@ -152,7 +141,9 @@ def parse_mes_wip(raw_text):
 
 
 def load_state():
-    if not os.path.exists(STATE_FILE):
+    state = wip_store.load_board(wip_store.RAIDEN_PN)
+    events = state.pop("events", [])
+    if not state:
         mes_ts, records = parse_mes_wip(INITIAL_RAW_WIP)
         state = {
             "version": 1,
@@ -173,25 +164,20 @@ def load_state():
                 for r in records
             },
         }
-        save_state(state)
         append_event_log(
+            events,
             "INIT_SEED",
-            details=f"Initialized board with {len(records)} active OTC units (MES: {mes_ts})",
+            details=f"Initialized board with {len(records)} active OTC units (FlexFlow: {mes_ts})",
         )
-        return state
-
-    with open(STATE_FILE, "r", encoding="utf-8") as f:
-        return json.load(f)
+        save_state(state, events)
+    return state, events
 
 
-def save_state(state):
-    tmp_file = STATE_FILE + ".tmp"
-    with open(tmp_file, "w", encoding="utf-8") as f:
-        json.dump(state, f, indent=2)
-    os.replace(tmp_file, STATE_FILE)
+def save_state(state, events):
+    wip_store.save_board(wip_store.RAIDEN_PN, {**state, "events": events})
 
 
-def smart_merge_wip(state, raw_text, client_ip=""):
+def smart_merge_wip(state, events, raw_text, client_ip=""):
     mes_ts, records = parse_mes_wip(raw_text)
     if not records:
         raise ValueError("No OTC_TEST or OTC [NDF] records found in pasted WIP data.")
@@ -208,6 +194,7 @@ def smart_merge_wip(state, raw_text, client_ip=""):
             summary["archived"] += 1
             st = unit.get("stations", {})
             append_event_log(
+                events,
                 "UNIT_ARCHIVED",
                 sn=sn,
                 work_order=unit.get("mes", {}).get("WorkOrder", ""),
@@ -238,6 +225,7 @@ def smart_merge_wip(state, raw_text, client_ip=""):
                 unit["reentry_flag"] = True
                 summary["reentry"] += 1
                 append_event_log(
+                    events,
                     "UNIT_REENTRY",
                     sn=sn,
                     work_order=mes_row.get("WorkOrder", ""),
@@ -262,6 +250,7 @@ def smart_merge_wip(state, raw_text, client_ip=""):
             }
             summary["new"] += 1
             append_event_log(
+                events,
                 "UNIT_ENTERED",
                 sn=sn,
                 work_order=mes_row.get("WorkOrder", ""),
@@ -274,13 +263,13 @@ def smart_merge_wip(state, raw_text, client_ip=""):
     state["mes_updated_at"] = mes_ts
     state["last_sync_at"] = now_str()
     state["version"] = state.get("version", 1) + 1
-    save_state(state)
-
     append_event_log(
+        events,
         "WIP_SYNC",
         client_ip=client_ip,
-        details=f"MES {mes_ts} | Retained: {summary['retained']}, New: {summary['new']}, Archived: {summary['archived']}, Re-entry: {summary['reentry']}",
+        details=f"FlexFlow {mes_ts} | Retained: {summary['retained']}, New: {summary['new']}, Archived: {summary['archived']}, Re-entry: {summary['reentry']}",
     )
+    save_state(state, events)
     return summary
 
 
@@ -301,15 +290,20 @@ class WIPRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if tesla_tracker.route(self, LOCK, "GET"):
+            return
         parsed = urlparse(self.path)
-        if parsed.path in ("/", "/index.html"):
-            if not os.path.exists(HTML_FILE):
-                self.send_error(404, "index.html not found next to server.py")
+        if parsed.path in ("/", "/index.html", "/raiden", "/board.css"):
+            files = {"/": "home.html", "/board.css": "board.css"}
+            page = os.path.join(BASE_DIR, files[parsed.path]) if parsed.path in files else HTML_FILE
+            if not os.path.exists(page):
+                self.send_error(404)
                 return
-            with open(HTML_FILE, "rb") as f:
+            with open(page, "rb") as f:
                 content = f.read()
             self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
+            content_type = "text/css" if parsed.path == "/board.css" else "text/html"
+            self.send_header("Content-Type", f"{content_type}; charset=utf-8")
             self.send_header("Content-Length", str(len(content)))
             self.end_headers()
             self.wfile.write(content)
@@ -317,7 +311,7 @@ class WIPRequestHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/api/state":
             with LOCK:
-                state = load_state()
+                state, _ = load_state()
             self._send_json(200, state)
             return
 
@@ -326,14 +320,16 @@ class WIPRequestHandler(BaseHTTPRequestHandler):
             start_date = qs.get("start", [""])[0]
             end_date = qs.get("end", [""])[0]
             with LOCK:
-                load_state()
-                events = read_event_logs(start_date=start_date, end_date=end_date, limit=5000)
+                _, audit = load_state()
+                events = read_event_logs(audit, start_date=start_date, end_date=end_date, limit=5000)
             self._send_json(200, {"ok": True, "events": events})
             return
 
         self.send_error(404, "Not Found")
 
     def do_POST(self):
+        if tesla_tracker.route(self, LOCK, "POST"):
+            return
         parsed = urlparse(self.path)
         content_len = int(self.headers.get("Content-Length", 0))
         raw_body = self.rfile.read(content_len).decode("utf-8") if content_len else "{}"
@@ -346,7 +342,7 @@ class WIPRequestHandler(BaseHTTPRequestHandler):
         client_ip = self._client_ip()
 
         with LOCK:
-            state = load_state()
+            state, events = load_state()
 
             if parsed.path == "/api/update_unit":
                 sn = data.get("sn")
@@ -388,6 +384,7 @@ class WIPRequestHandler(BaseHTTPRequestHandler):
                         if old_status != new_status:
                             unit["stations"][st] = new_status
                             append_event_log(
+                                events,
                                 "STATION_CHANGE",
                                 sn=sn,
                                 work_order=wo,
@@ -407,6 +404,7 @@ class WIPRequestHandler(BaseHTTPRequestHandler):
                                     if prev_ds:
                                         unit["stations"][downstream] = ""
                                         append_event_log(
+                                            events,
                                             "STATION_CHANGE",
                                             sn=sn,
                                             work_order=wo,
@@ -426,6 +424,7 @@ class WIPRequestHandler(BaseHTTPRequestHandler):
                                 if prev_sib and prev_sib != "PASS":
                                     unit["stations"][sibling] = ""
                                     append_event_log(
+                                        events,
                                         "STATION_CHANGE",
                                         sn=sn,
                                         work_order=wo,
@@ -447,6 +446,7 @@ class WIPRequestHandler(BaseHTTPRequestHandler):
                         unit["tech"] = new_tech
                         unit["note"] = new_note
                         append_event_log(
+                            events,
                             "NOTE_UPDATED",
                             sn=sn,
                             work_order=wo,
@@ -465,6 +465,7 @@ class WIPRequestHandler(BaseHTTPRequestHandler):
                     unit["stations"] = {"ML": "", "HP": "", "PT": ""}
                     unit["reentry_flag"] = False
                     append_event_log(
+                        events,
                         "STATIONS_RESET",
                         sn=sn,
                         work_order=wo,
@@ -476,14 +477,14 @@ class WIPRequestHandler(BaseHTTPRequestHandler):
 
                 unit["updated_at"] = now_str()
                 state["version"] = state.get("version", 1) + 1
-                save_state(state)
+                save_state(state, events)
                 self._send_json(200, {"ok": True, "state": state})
                 return
 
             if parsed.path == "/api/sync_wip":
                 raw_wip = data.get("raw_wip", "")
                 try:
-                    summary = smart_merge_wip(state, raw_wip, client_ip=client_ip)
+                    summary = smart_merge_wip(state, events, raw_wip, client_ip=client_ip)
                     self._send_json(200, {"ok": True, "summary": summary, "state": state})
                 except ValueError as exc:
                     self._send_json(400, {"error": str(exc)})
@@ -504,14 +505,14 @@ def get_lan_ip():
 
 
 if __name__ == "__main__":
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), WIPRequestHandler)
+    wip_store.migrate(tesla_tracker.PRODUCTS)
     load_state()
     lan_ip = get_lan_ip()
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), WIPRequestHandler)
     print("==========================================================")
     print(" RAIDEN 640-423-20 OTC WIP Server Running")
     print(f" Local URL : http://localhost:{PORT}")
     print(f" Floor LAN : http://{lan_ip}:{PORT}")
-    print(f" State DB  : {STATE_FILE}")
-    print(f" Audit Log : {EVENT_LOG_FILE}")
+    print(f" State and audit DB: {wip_store.STORE_FILE}")
     print("==========================================================")
     server.serve_forever()

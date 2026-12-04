@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tesla OTC WIP Board</title>
+  <link rel="stylesheet" href="/board.css" />
+</head>
+<body>
+<a href="/" style="display:inline-block;padding:12px;color:inherit">&larr; All products</a>
+<header>
+  <div class="title-group">
+    <h1 id="title"></h1>
+    <span class="meta-tag" id="snapshot">FlexFlow Snapshot: Loading...</span>
+    <span class="meta-tag"><span class="sync-dot"></span>Flow: 1. OTC_TEST &rarr; 2. PV</span>
+  </div>
+  <div class="header-actions">
+    <button class="primary" onclick="openImport()">Update WIP</button>
+    <button onclick="openShiftReport()">Shift Report (Outlook / TXT)</button>
+    <button onclick="openAudit()">Weekly Audit &amp; Report</button>
+    <button onclick="exportCSV()">Export CSV</button>
+  </div>
+</header>
+
+<section class="kpi-strip" id="kpis" aria-label="Tesla test status totals"></section>
+<div class="toolbar">
+  <div class="filter-group" id="filters"></div>
+  <div>
+    <input id="searchInput" type="search" aria-label="Filter serial or work order"
+           placeholder="Filter SerialNo or WorkOrder..." oninput="render()" />
+    <button onclick="refresh()">Refresh</button>
+  </div>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Serial No.</th><th>Work Order</th><th>FlexFlow Queue</th>
+        <th>Last State Time</th><th>Idle</th>
+        <th class="station-col">1. OTC_TEST</th><th class="station-col">2. PV</th>
+        <th>Tech / Remark</th>
+      </tr>
+    </thead>
+    <tbody id="wipBody"><tr><td colspan="8">Loading...</td></tr></tbody>
+  </table>
+</div>
+
+<div class="modal-backdrop" id="pasteModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
+    <h2 id="pasteTitle">Update FlexFlow WIP</h2>
+    <p id="importHelp"></p>
+    <textarea id="raw" aria-label="Full FlexFlow snapshot" placeholder="Paste the full worksheet, including headers (CSV or tab-separated)."></textarea>
+    <label><input type="checkbox" id="empty" /> Confirm empty OTC snapshot</label>
+    <p id="importError" role="alert"></p>
+    <div class="modal-footer">
+      <button onclick="closeModal('pasteModal')">Cancel</button>
+      <button class="primary" onclick="submitImport(this)">Merge &amp; Update Board</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="noteModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="noteTitle" style="width:440px">
+    <h2 id="noteTitle">Unit Remark</h2>
+    <p>Log technician initials and verification observations.</p>
+    <label for="tech">Technician Initials / Badge</label>
+    <input id="tech" type="text" style="width:100%;margin:4px 0 10px" />
+    <label for="note">Remark / Failure Symptom</label>
+    <textarea id="note" style="height:80px"></textarea>
+    <p id="noteError" role="alert"></p>
+    <div class="modal-footer">
+      <button onclick="closeModal('noteModal')">Cancel</button>
+      <button class="primary" onclick="saveRemark(this)">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="reportModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reportTitle" style="width:860px">
+    <h2 id="reportTitle">Shift WIP Report (Outlook Ready)</h2>
+    <div class="outlook-preview-box" id="reportPreview"></div>
+    <div class="modal-footer">
+      <button onclick="closeModal('reportModal')">Close</button>
+      <button onclick="downloadShift()">Download .TXT</button>
+      <button onclick="openDraft()">Open in Outlook App</button>
+      <button class="primary" onclick="copyReport('reportPreview')">Copy for Outlook</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="auditModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="auditTitle" style="width:900px">
+    <h2 id="auditTitle">Weekly Audit Log &amp; Engineering Rollup</h2>
+    <div class="date-controls">
+      <label>From <input type="date" id="auditStart" /></label>
+      <label>To <input type="date" id="auditEnd" /></label>
+      <button onclick="setAuditRange(7)">Last 7 Days</button>
+      <button onclick="setAuditRange(14)">Last 14 Days</button>
+      <button class="primary" onclick="renderAudit()">Generate Weekly Report</button>
+    </div>
+    <div class="outlook-preview-box" id="auditPreview"></div>
+    <div class="modal-footer">
+      <button onclick="closeModal('auditModal')">Close</button>
+      <button onclick="exportAudit()">Export Audit CSV</button>
+      <button class="primary" onclick="copyReport('auditPreview')">Copy Weekly Report for Outlook</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  const products = {
+    '630-036-30': 'TESLA HC30',
+    '630-036-32': 'TESLA HC32',
+    '630-035-40': 'TESLA HD'
+  };
+  const pn = location.pathname.split('/')[2];
+  const board = pn + ' ' + products[pn];
+  const base = '/tesla/' + pn;
+  const statuses = {
+    PENDING: 'Pending', PASS: 'PASS', VERIFY: 'VERIFY', FAIL: 'FAIL'
+  };
+  const allStatuses = Object.keys(statuses);
+  const selectableStatuses = ['PASS', 'VERIFY', 'FAIL'];
+  const el = id => document.getElementById(id);
+  let state;
+  let filter = 'ALL';
+  let remark;
+  let toastTimer;
+  let reportRows = [];
+  let auditRows = [];
+
+  document.title = board + ' OTC / PV WIP Board';
+  el('title').textContent = board + ' \u2014 OTC / PV WIP';
+  el('importHelp').textContent = 'Paste a full FlexFlow snapshot for ' + pn + '. Existing OTC_TEST and PV results are preserved for serials already recorded.';
+
+  function showToast(message) {
+    const toast = el('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  async function request(action, data) {
+    const options = data ? {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...data, version: state.version })
+    } : { cache: 'no-store' };
+    const response = await fetch(base + '/' + action, options);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    if (!state || result.version >= state.version) state = result;
+    render();
+  }
+
+  async function refresh() {
+    try {
+      await request('state');
+    } catch (error) {
+      el('snapshot').textContent = 'FlexFlow Snapshot: Unable to load';
+      showToast(error.message);
+    }
+  }
+
+  function activeUnits() {
+    return Object.entries(state.units).filter(([, unit]) => unit.active);
+  }
+
+  function queue(mes) {
+    return mes['Last State'] === 'OTC [NDF]' || mes.UnitState === 'BET_DEBUG: OTC [NDF]'
+      ? 'OTC [NDF]' : 'OTC_TEST';
+  }
+
+  function idleDays(mes) {
+    return mes.NonMovingDay || mes['Non Moving Day'] || '';
+  }
+
+  function addFilters(container, entries, className) {
+    for (const [key, label] of entries) {
+      const button = document.createElement('button');
+      button.className = className;
+      button.dataset.filter = key;
+      button.textContent = label;
+      if (className === 'kpi-cell') {
+        const caption = document.createElement('span');
+        caption.className = 'kpi-label';
+        caption.textContent = label;
+        const value = document.createElement('span');
+        value.className = 'kpi-val';
+        button.replaceChildren(caption, value);
+      }
+      button.onclick = () => { filter = key; render(); };
+      el(container).append(button);
+    }
+  }
+
+  function matches(unit, key) {
+    if (key === 'ALL') return true;
+    if (key === 'AGED') return Number(idleDays(unit.mes)) >= 4;
+    if (key === 'OTC_TEST' || key === 'OTC [NDF]') return queue(unit.mes) === key;
+    return unitResult(unit) === key;
+  }
+
+  function unitResult(unit) {
+    const result = unit.status === 'PASS' ? unit.pv_status : unit.status;
+    return selectableStatuses.includes(result) ? result : 'PENDING';
+  }
+
+  function stationPills(sn, station, current, locked = false) {
+    const group = document.createElement('div');
+    group.className = locked ? 'pill-group locked' : 'pill-group';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', locked ? 'PV locked until OTC_TEST passes' : station);
+    if (locked) group.title = 'Locked: OTC_TEST must PASS first';
+    for (const status of selectableStatuses) {
+      const button = document.createElement('button');
+      const selected = !locked && current === status;
+      button.className = selected ? 'pill-btn active-' + status : 'pill-btn';
+      button.textContent = statuses[status];
+      button.setAttribute('aria-pressed', selected);
+      button.disabled = locked;
+      button.onclick = () => toggleStatus(sn, station, selected ? 'PENDING' : status, group);
+      group.append(button);
+    }
+    return group;
+  }
+
+  function render() {
+    if (!state) return;
+    const units = activeUnits();
+    const lastSync = state.events.findLast(event => event.action === 'sync');
+    el('snapshot').textContent = 'FlexFlow Snapshot: ' + (lastSync ? lastSync.ts.replace('T', ' ') : 'Awaiting import');
+    for (const button of document.querySelectorAll('[data-filter]')) {
+      const key = button.dataset.filter;
+      button.classList.toggle('active', key === filter);
+      button.setAttribute('aria-pressed', key === filter);
+      const value = button.querySelector('.kpi-val');
+      if (value) value.textContent = units.filter(([, unit]) => matches(unit, key)).length;
+    }
+
+    const query = el('searchInput').value.trim().toUpperCase();
+    const rows = el('wipBody');
+    rows.replaceChildren();
+    for (const [sn, unit] of units) {
+      const mes = unit.mes;
+      if (!matches(unit, filter) || ![sn, mes.WorkOrder].some(value => (value || '').toUpperCase().includes(query))) continue;
+      const row = rows.insertRow();
+      const idle = idleDays(mes);
+      row.classList.toggle('aged', Number(idle) >= 4);
+
+      const serial = row.insertCell();
+      serial.className = 'mono sn-cell';
+      serial.textContent = sn;
+      serial.title = 'Click to copy SN';
+      serial.onclick = async () => {
+        try { await navigator.clipboard.writeText(sn); showToast('Serial copied'); }
+        catch { showToast('Could not copy serial'); }
+      };
+      const workOrder = row.insertCell();
+      workOrder.className = 'mono';
+      workOrder.textContent = mes.WorkOrder || '';
+      const badge = document.createElement('span');
+      badge.textContent = queue(mes);
+      badge.className = 'badge ' + (badge.textContent === 'OTC_TEST' ? 'badge-otc' : 'badge-ndf');
+      row.insertCell().append(badge);
+      row.insertCell().textContent = (mes.DateTime || '').slice(0, 16);
+      row.insertCell().textContent = idle === '' ? '' : idle + 'd';
+
+      for (const pills of [
+        stationPills(sn, 'OTC_TEST', unit.status),
+        stationPills(sn, 'PV', unit.pv_status, unit.status !== 'PASS')
+      ]) {
+        const station = row.insertCell();
+        station.style.textAlign = 'center';
+        station.append(pills);
+      }
+
+      const note = document.createElement('button');
+      note.className = 'note-btn';
+      note.textContent = unit.tech || unit.note ? 'Edit' : '+ Note';
+      note.onclick = () => openRemark(sn, unit);
+      const preview = document.createElement('span');
+      preview.className = 'note-preview';
+      preview.textContent = [unit.tech, unit.note].filter(Boolean).join(' \u2014 ');
+      preview.title = preview.textContent;
+      row.insertCell().append(note, ' ', preview);
+    }
+    if (!rows.rows.length) {
+      const cell = rows.insertRow().insertCell();
+      cell.colSpan = 8;
+      cell.className = 'empty-state';
+      cell.textContent = units.length ? 'No matching units.' : 'No active units. Import a full FlexFlow snapshot to begin.';
+    }
+  }
+
+  function openModal(id) { el(id).classList.add('open'); }
+  function closeModal(id) { el(id).classList.remove('open'); }
+
+  function openImport() {
+    if (!state) return showToast('Load the board before importing.');
+    el('importError').textContent = '';
+    openModal('pasteModal');
+    el('raw').focus();
+  }
+
+  async function submitImport(button) {
+    if (!confirm('Replace active WIP with this full snapshot for ' + pn + '?')) return;
+    button.disabled = true;
+    try {
+      await request('sync', { raw: el('raw').value, confirm_empty: el('empty').checked });
+      el('raw').value = '';
+      el('empty').checked = false;
+      closeModal('pasteModal');
+      showToast('FlexFlow snapshot imported');
+    } catch (error) {
+      el('importError').textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function toggleStatus(sn, station, status, group) {
+    for (const button of group.children) button.disabled = true;
+    try {
+      await request('update', { sn, station, status });
+    } catch (error) {
+      await refresh();
+      showToast(error.message);
+    } finally {
+      for (const button of group.children) button.disabled = false;
+    }
+  }
+
+  function openRemark(sn, unit) {
+    remark = { sn, version: state.version };
+    el('noteTitle').textContent = 'Unit Remark \u2014 ' + sn;
+    el('tech').value = unit.tech;
+    el('note').value = unit.note;
+    el('noteError').textContent = '';
+    openModal('noteModal');
+    el('tech').focus();
+  }
+
+  async function saveRemark(button) {
+    const tech = el('tech').value.trim();
+    if (state.version !== remark.version) {
+      el('noteError').textContent = 'Board changed; reopen the unit and retry.';
+      return;
+    }
+    button.disabled = true;
+    try {
+      await request('update', { sn: remark.sn, tech, note: el('note').value });
+      closeModal('noteModal');
+      showToast('Unit updated');
+    } catch (error) {
+      el('noteError').textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+  const wipHeaders = ['Serial No.', 'Work Order', 'FlexFlow Queue', 'OTC_TEST', 'PV', 'Technician', 'Remark', 'Updated'];
+  const auditHeaders = ['Time', 'Action', 'Serial No.', 'Station', 'Previous', 'Result', 'Technician', 'Remark', 'Imported'];
+  const shiftTitle = board + ' OTC / PV WIP Shift Report';
+
+  function wipRows() {
+    return activeUnits().map(([sn, unit]) => [
+      sn, unit.mes.WorkOrder, queue(unit.mes), unit.status,
+      unit.status === 'PASS' ? unit.pv_status || 'PENDING' : 'NA',
+      unit.tech, unit.note, unit.updated
+    ]);
+  }
+
+  function reportTable(id, title, summary, headers, rows) {
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+    const detail = document.createElement('p');
+    detail.textContent = summary;
+    const table = document.createElement('table');
+    table.style.cssText = 'border-collapse:collapse;width:100%;font:12px Arial,sans-serif';
+    const header = table.createTHead().insertRow();
+    for (const label of headers) {
+      const cell = document.createElement('th');
+      cell.style.cssText = 'padding:6px;background:#F4F3EF;border:1px solid #E7E5E4;text-align:left';
+      cell.textContent = label;
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    for (const values of rows) {
+      const row = body.insertRow();
+      for (const value of values) {
+        const cell = row.insertCell();
+        cell.style.cssText = 'padding:6px;border:1px solid #E7E5E4';
+        cell.textContent = value ?? '';
+      }
+    }
+    el(id).replaceChildren(heading, detail, table);
+  }
+
+  function openShiftReport() {
+    if (!state) return showToast('Load the board before generating a report.');
+    reportRows = wipRows();
+    const summary = ['Active units: ' + reportRows.length, ...allStatuses.map(status =>
+      statuses[status] + ': ' + activeUnits().filter(([, unit]) => unitResult(unit) === status).length
+    )].join(' | ');
+    reportTable('reportPreview', shiftTitle, summary, wipHeaders, reportRows);
+    openModal('reportModal');
+  }
+
+  function localDate(date) {
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+
+  function setAuditRange(days) {
+    const end = new Date();
+    const start = new Date(end);
+    start.setDate(end.getDate() - days + 1);
+    el('auditStart').value = localDate(start);
+    el('auditEnd').value = localDate(end);
+    renderAudit();
+  }
+
+  function openAudit() {
+    if (!state) return showToast('Load the board before generating a report.');
+    setAuditRange(7);
+    openModal('auditModal');
+  }
+
+  function renderAudit() {
+    const start = el('auditStart').value;
+    const end = el('auditEnd').value;
+    if (start && end && start > end) {
+      showToast('Start date must be on or before the end date.');
+      return;
+    }
+    const events = state.events.filter(event => {
+      const date = event.ts.slice(0, 10);
+      return (!start || date >= start) && (!end || date <= end);
+    });
+    auditRows = events.map(event => [
+      event.ts, event.action, event.sn,
+      event.station || (event.action === 'update' && event.old !== event.new ? 'OTC_TEST' : ''),
+      event.old, event.new, event.tech, event.note, event.count
+    ]);
+    const updates = events.filter(event => event.action === 'update' && event.old !== event.new);
+    const summary = [
+      'Events: ' + events.length,
+      'Pass transitions: ' + updates.filter(event => event.new === 'PASS').length,
+      'Fail transitions: ' + updates.filter(event => event.new === 'FAIL').length
+    ].join(' | ');
+    reportTable('auditPreview', board + ' OTC / PV Audit', summary, auditHeaders, auditRows);
+  }
+
+  function download(name, content, type) {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = pn + '-' + name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function downloadCSV(name, headers, rows) {
+    const quote = value => {
+      let text = String(value ?? '');
+      if (/^\s*[=+@-]/.test(text)) text = "'" + text;
+      return '"' + text.replaceAll('"', '""') + '"';
+    };
+    const csv = [headers, ...rows].map(row => row.map(quote).join(',')).join('\r\n');
+    download(name + '.csv', csv, 'text/csv;charset=utf-8');
+  }
+
+  function exportCSV() {
+    if (!state) return showToast('Load the board before exporting.');
+    downloadCSV('wip', wipHeaders, wipRows());
+  }
+
+  function exportAudit() {
+    downloadCSV('audit', auditHeaders, auditRows);
+  }
+
+  function downloadShift() {
+    const text = [shiftTitle, ...[wipHeaders, ...reportRows].map(row => row.join('\t'))].join('\r\n');
+    download('shift-report.txt', text, 'text/plain;charset=utf-8');
+  }
+
+  function openDraft() {
+    location.href = 'mailto:?subject=' + encodeURIComponent(shiftTitle + ' - ' + localDate(new Date()));
+  }
+
+  async function copyReport(id) {
+    const box = el(id);
+    try {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([box.innerHTML], { type: 'text/html' }),
+        'text/plain': new Blob([box.innerText], { type: 'text/plain' })
+      })]);
+      showToast('Report copied for Outlook');
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(box);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      if (document.execCommand('copy')) {
+        selection.removeAllRanges();
+        showToast('Report copied for Outlook');
+      } else {
+        showToast('Use Ctrl+C to copy the selected report.');
+      }
+    }
+  }
+
+  addFilters('kpis', [
+    ['ALL', 'Active OTC'], ['OTC_TEST', 'OTC_TEST'], ['OTC [NDF]', 'OTC [NDF]'],
+    ['VERIFY', 'Under Verify'], ['FAIL', 'Failed'], ['PASS', 'Both Passed']
+  ], 'kpi-cell');
+  addFilters('filters', [
+    ['ALL', 'All Units'], ...selectableStatuses.map(status => [status, statuses[status]]), ['AGED', 'Aged (4+ days)']
+  ], 'chip');
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') document.querySelector('.modal-backdrop.open')?.classList.remove('open');
+  });
+  refresh();
+</script>
+</body>
+</html>

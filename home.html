@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>R.T.Z WIP Tracker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: #292524;
+      background: #f7f6f2;
+      font: 16px system-ui, sans-serif;
+    }
+    main { max-width: 760px; margin: clamp(36px, 9vh, 96px) auto; padding: 0 20px; }
+    h1 { margin: 0; font-size: clamp(34px, 7vw, 52px); letter-spacing: .06em; }
+    header p { margin: 4px 0; color: #57534e; }
+    header .credit { margin-bottom: 28px; font-size: 13px; }
+    .selector {
+      padding: clamp(14px, 3vw, 24px);
+      border: 1px solid #e1ddd4;
+      border-radius: 18px;
+      background: #eeece5;
+    }
+    h2 { margin: 0 0 14px; font-size: 18px; }
+    .selector-heading, .report-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .selector-heading { margin-bottom: 14px; }
+    .selector-heading h2 { margin: 0; }
+    button {
+      border: 1px solid #dcd9d0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: white;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    button.primary { background: #292524; border-color: #292524; color: white; }
+    button:disabled { opacity: .55; cursor: wait; }
+    dialog {
+      width: min(900px, calc(100% - 24px));
+      max-height: 90vh;
+      border: 1px solid #dcd9d0;
+      border-radius: 14px;
+      color: inherit;
+    }
+    dialog::backdrop { background: #29252480; }
+    #report-preview { overflow: auto; max-height: 55vh; padding: 12px; border: 1px solid #e1ddd4; }
+    #report-status { min-height: 1.4em; margin: 8px 0; color: #57534e; font-size: 14px; }
+    .products { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .product {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 12px;
+      min-height: 114px;
+      padding: 16px;
+      border: 1px solid #dcd9d0;
+      border-radius: 12px;
+      color: inherit;
+      background: #fff;
+      text-decoration: none;
+    }
+    .product:hover { border-color: #78716c; background: #fcfbf8; }
+    .product:focus-visible { outline: 2px solid #44403c; outline-offset: 2px; }
+    .product strong, .product span { display: block; }
+    .part-number { margin-top: 3px; color: #57534e; font: 14px ui-monospace, monospace; }
+    .flow { margin-top: 10px; color: #57534e; font-size: 13px; }
+    .arrow { color: #57534e; }
+    @media (max-width: 460px) {
+      .product { gap: 4px; padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>R.T.Z WIP Tracker</h1>
+      <p>Production Test &amp; WIP Tracker</p>
+      <p class="credit">Created by Aaron</p>
+    </header>
+    <section class="selector" aria-labelledby="selector-title">
+      <div class="selector-heading">
+        <h2 id="selector-title">Select product</h2>
+        <button class="primary" id="open-report" type="button">Shift Report</button>
+      </div>
+      <div class="products">
+        <a class="product" href="/raiden">
+          <div><strong>RAIDEN</strong><span class="part-number">640-423-20</span><span class="flow">ML / HP / PT</span></div>
+          <span class="arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="product" href="/tesla/630-036-30">
+          <div><strong>TESLA HC30</strong><span class="part-number">630-036-30</span><span class="flow">OTC_TEST &rarr; PV</span></div>
+          <span class="arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="product" href="/tesla/630-036-32">
+          <div><strong>TESLA HC32</strong><span class="part-number">630-036-32</span><span class="flow">OTC_TEST &rarr; PV</span></div>
+          <span class="arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="product" href="/tesla/630-035-40">
+          <div><strong>TESLA HD</strong><span class="part-number">630-035-40</span><span class="flow">OTC_TEST &rarr; PV</span></div>
+          <span class="arrow" aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </section>
+  </main>
+  <dialog id="shift-report" aria-labelledby="report-title">
+    <h2 id="report-title">Shift WIP Report</h2>
+    <div id="report-preview"></div>
+    <p id="report-status" role="status"></p>
+    <div class="report-actions">
+      <form method="dialog"><button>Close</button></form>
+      <button class="primary" type="button" id="copy-report" disabled>Copy for Outlook</button>
+    </div>
+  </dialog>
+  <script>
+    const products = [
+      { name: 'RAIDEN 640-423-20', url: '/api/state', stations: ['ML', 'HP', 'PT'] },
+      { name: 'TESLA HC30 630-036-30', url: '/tesla/630-036-30/state', stations: ['OTC_TEST', 'PV'] },
+      { name: 'TESLA HC32 630-036-32', url: '/tesla/630-036-32/state', stations: ['OTC_TEST', 'PV'] },
+      { name: 'TESLA HD 630-035-40', url: '/tesla/630-035-40/state', stations: ['OTC_TEST', 'PV'] }
+    ];
+    const report = document.getElementById('shift-report');
+    const preview = document.getElementById('report-preview');
+    const status = document.getElementById('report-status');
+    const copyButton = document.getElementById('copy-report');
+    const openButton = document.getElementById('open-report');
+    const styleByStatus = {
+      PASS: 'background-color:#DCECE2;color:#1F4E35;',
+      VERIFY: 'background-color:#F6E9CE;color:#6B4A12;',
+      FAIL: 'background-color:#F4D8D8;color:#6E2424;'
+    };
+
+    async function loadBoard(product) {
+      const response = await fetch(product.url, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Could not load ' + product.name);
+      const state = await response.json();
+      const raiden = product.url === '/api/state';
+      const serials = raiden ? state.active_sns :
+        Object.keys(state.units).filter(serial => state.units[serial].active);
+      const snapshot = raiden ? state.mes_updated_at :
+        state.events.findLast(event => event.action === 'sync')?.ts.replace('T', ' ');
+      const rows = serials.filter(serial => state.units[serial]?.active).map(serial => {
+        const unit = state.units[serial];
+        const mes = unit.mes;
+        const stations = raiden ? raidenResults(unit.stations) : [
+          unit.status || 'PENDING', unit.status === 'PASS' ? unit.pv_status || 'PENDING' : 'NA'
+        ];
+        const result = stations.includes('FAIL') ? 'FAIL' : stations.includes('VERIFY') ? 'VERIFY' :
+          stations.every(value => value === 'PASS') ? 'PASS' : 'PENDING';
+        return {
+          serial, result, stations,
+          workOrder: mes.WorkOrder,
+          queue: mes.LastState || mes['Last State'] || mes.UnitState,
+          idle: mes.NonMovingDay,
+          remark: [unit.tech, unit.note].filter(Boolean).join(' - ')
+        };
+      });
+      return { ...product, snapshot, rows };
+    }
+
+    function raidenResults({ ML, HP, PT }) {
+      if (ML !== 'PASS') return [ML || 'PENDING', 'NA', 'NA'];
+      return [ML, HP || (PT === 'FAIL' ? 'N/A (Debug)' : 'PENDING'),
+        PT || (HP === 'FAIL' ? 'N/A (Debug)' : 'PENDING')];
+    }
+
+    function table(headers, rows) {
+      const table = document.createElement('table');
+      table.style.cssText = 'border-collapse:collapse;width:100%;margin:6px 0 14px;font-size:12px;';
+      const header = table.createTHead().insertRow();
+      for (const label of headers) {
+        const cell = document.createElement('th');
+        cell.style.cssText = 'border:1px solid #D6D3D1;padding:6px;background-color:#F4F3EF;text-align:left;';
+        cell.textContent = label;
+        header.append(cell);
+      }
+      const body = table.createTBody();
+      for (const values of rows) {
+        const row = body.insertRow();
+        for (const value of values) {
+          const cell = row.insertCell();
+          cell.style.cssText = 'border:1px solid #D6D3D1;padding:6px;' + (styleByStatus[value] || '');
+          cell.textContent = value ?? '';
+        }
+      }
+      return table;
+    }
+
+    function text(parent, tag, content) {
+      const element = document.createElement(tag);
+      element.textContent = content;
+      parent.append(element);
+    }
+
+    function renderReport(boards) {
+      const content = document.createElement('div');
+      content.style.cssText = 'font-family:Segoe UI,Calibri,Arial,sans-serif;color:#292524;font-size:13px;';
+      text(content, 'h2', 'DRAGON OTC WIP Shift Report');
+      text(content, 'p', 'Generated ' + new Date().toLocaleString() +
+        ' | Total active: ' + boards.reduce((total, board) => total + board.rows.length, 0));
+      const results = ['PASS', 'VERIFY', 'FAIL', 'PENDING'];
+      content.append(table(['Product', 'Active', 'Passed', 'Verify', 'Failed', 'Pending'], boards.map(board => [
+        board.name, board.rows.length,
+        ...results.map(result => board.rows.filter(row => row.result === result).length)
+      ])));
+
+      const actions = boards.flatMap(board => board.rows.filter(row =>
+        row.result === 'FAIL' || row.result === 'VERIFY').map(row => [
+        row.result, board.name, row.serial, board.stations.filter((_, index) =>
+          row.stations[index] === row.result).join(', '), row.remark
+      ]));
+      text(content, 'h3', 'Needs attention');
+      if (actions.length) {
+        actions.sort((first, second) => first[0].localeCompare(second[0]));
+        content.append(table(['Result', 'Product', 'Serial No.', 'Station', 'Tech / Remark'], actions));
+      } else {
+        text(content, 'p', 'No active units marked FAIL or VERIFY.');
+      }
+
+      for (const board of boards) {
+        text(content, 'h3', board.name);
+        text(content, 'p', 'FlexFlow Snapshot: ' + (board.snapshot || 'Awaiting import'));
+        if (!board.rows.length) {
+          text(content, 'p', 'No active units.');
+          continue;
+        }
+        content.append(table(
+          ['Serial No.', 'Work Order', 'FlexFlow Queue', 'Idle Days', ...board.stations, 'Tech / Remark'],
+          board.rows.map(row => [row.serial, row.workOrder, row.queue, row.idle, ...row.stations, row.remark])
+        ));
+      }
+      preview.replaceChildren(content);
+    }
+
+    openButton.addEventListener('click', async () => {
+      copyButton.disabled = true;
+      openButton.disabled = true;
+      preview.replaceChildren();
+      status.textContent = 'Loading the four boards...';
+      report.showModal();
+      try {
+        renderReport(await Promise.all(products.map(loadBoard)));
+        copyButton.disabled = false;
+        status.textContent = 'Copy the formatted report, then paste it into Outlook.';
+      } catch {
+        status.textContent = 'Could not load all four boards. Close the report and try again.';
+      } finally {
+        openButton.disabled = false;
+      }
+    });
+
+    copyButton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({
+          'text/html': new Blob([preview.innerHTML], { type: 'text/html' }),
+          'text/plain': new Blob([preview.innerText], { type: 'text/plain' })
+        })]);
+        status.textContent = 'Report copied. Paste it into Outlook with Ctrl+V.';
+      } catch {
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(preview);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        if (document.execCommand('copy')) {
+          selection.removeAllRanges();
+          status.textContent = 'Report copied. Paste it into Outlook with Ctrl+V.';
+        } else {
+          status.textContent = 'Press Ctrl+C to copy the selected report.';
+        }
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+tracker_data/
+__pycache__/
+wip_state.json
+wip_data.json
+.wip_data.json.*.tmp
+wip_event_log.jsonl
+*.log
+*.lnk
+.env
