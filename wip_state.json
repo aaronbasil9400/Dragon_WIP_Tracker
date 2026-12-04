@@ -1,0 +1,401 @@
+{
+  "version": 2,
+  "mes_updated_at": "02-Dec-2026 12:00:06 PM",
+  "last_sync_at": "2026-12-02 12:21:33",
+  "active_sns": [
+    "50A756D",
+    "50A1D86",
+    "50A781E",
+    "508AA0D",
+    "507FBE6",
+    "50A48E9",
+    "50A4E7C"
+  ],
+  "units": {
+    "50A756D": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAS033377",
+        "SerialNo": "50A756D",
+        "StagingDate": "2026-10-16 09:06:01.630",
+        "WOAge": 47,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-12-01 05:51:51.793",
+        "NonMovingDay": 1
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-12-01 05:51:51.793",
+      "active": true
+    },
+    "50A1D86": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAS034084",
+        "SerialNo": "50A1D86",
+        "StagingDate": "2026-11-07 07:41:46.640",
+        "WOAge": 25,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-11-25 16:02:29.173",
+        "NonMovingDay": 7
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-11-25 16:02:29.173",
+      "active": true
+    },
+    "50A1D87": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAS034084",
+        "SerialNo": "50A1D87",
+        "StagingDate": "2026-11-06 21:01:49.467",
+        "WOAge": 25,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-12-01 05:51:58.323",
+        "NonMovingDay": 0
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-12-01 05:51:58.323",
+      "active": false,
+      "archived_at": "2026-12-02 12:21:33"
+    },
+    "50A3DB4": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAS036934",
+        "SerialNo": "50A3DB4",
+        "StagingDate": "2026-11-13 20:27:24.030",
+        "WOAge": 18,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-11-30 17:02:26.190",
+        "NonMovingDay": 1
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-11-30 17:02:26.190",
+      "active": false,
+      "archived_at": "2026-12-02 12:21:33"
+    },
+    "50A6014": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAS036934",
+        "SerialNo": "50A6014",
+        "StagingDate": "2026-11-30 21:08:37.967",
+        "WOAge": 1,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-12-01 05:51:56.087",
+        "NonMovingDay": 0
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-12-01 05:51:56.087",
+      "active": false,
+      "archived_at": "2026-12-02 12:21:33"
+    },
+    "50A781E": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAS036934",
+        "SerialNo": "50A781E",
+        "StagingDate": "2026-11-15 21:23:11.003",
+        "WOAge": 17,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-11-28 05:41:27.233",
+        "NonMovingDay": 4
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-11-28 05:41:27.233",
+      "active": true
+    },
+    "508AA0D": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAZ006769",
+        "SerialNo": "508AA0D",
+        "StagingDate": "2026-06-13 08:40:46.890",
+        "WOAge": 172,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-12-01 05:51:53.997",
+        "NonMovingDay": 1
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-12-01 05:51:53.997",
+      "active": true
+    },
+    "507FBE6": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAZ006781",
+        "SerialNo": "507FBE6",
+        "StagingDate": "2026-07-19 12:28:27.730",
+        "WOAge": 136,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-12-01 05:51:49.623",
+        "NonMovingDay": 1
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-12-01 05:51:49.623",
+      "active": true
+    },
+    "5086E59": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAZ006781",
+        "SerialNo": "5086E59",
+        "StagingDate": "2026-07-22 00:54:46.267",
+        "WOAge": 132,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-11-25 02:40:15.370",
+        "NonMovingDay": 6
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-11-25 02:40:15.370",
+      "active": false,
+      "archived_at": "2026-12-02 12:21:33"
+    },
+    "50A02D8": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAZ006781",
+        "SerialNo": "50A02D8",
+        "StagingDate": "2026-06-25 01:09:26.157",
+        "WOAge": 159,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-11-26 16:53:41.743",
+        "NonMovingDay": 5
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-11-26 16:53:41.743",
+      "active": false,
+      "archived_at": "2026-12-02 12:21:33"
+    },
+    "50A1D0C": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAZ006781",
+        "SerialNo": "50A1D0C",
+        "StagingDate": "2026-11-04 01:36:01.127",
+        "WOAge": 27,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-11-30 17:02:29.557",
+        "NonMovingDay": 1
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-11-30 17:02:29.557",
+      "active": false,
+      "archived_at": "2026-12-02 12:21:33"
+    },
+    "50A48E9": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAZ006781",
+        "SerialNo": "50A48E9",
+        "StagingDate": "2026-10-15 12:31:41.440",
+        "WOAge": 48,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-11-27 03:51:07.533",
+        "NonMovingDay": 5
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-11-27 03:51:07.533",
+      "active": true
+    },
+    "50A1D5C": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAZ006821",
+        "SerialNo": "50A1D5C",
+        "StagingDate": "2026-11-04 20:41:47.910",
+        "WOAge": 27,
+        "CurrentStatus": "Processing",
+        "UnitState": "QC: OTC_TEST",
+        "LastState": "OTC_TEST",
+        "DateTime": "2026-11-30 17:02:27.790",
+        "NonMovingDay": 1
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-11-30 17:02:27.790",
+      "active": false,
+      "archived_at": "2026-12-02 12:21:33"
+    },
+    "50A4E7C": {
+      "mes": {
+        "Assembly": "TDN-640-423-20",
+        "CustAssy": "640-423-20",
+        "Rev": "2527",
+        "WorkOrder": "TAZ006821",
+        "SerialNo": "50A4E7C",
+        "StagingDate": "2026-09-10 12:08:30.590",
+        "WOAge": 83,
+        "CurrentStatus": "Processing",
+        "UnitState": "BET_DEBUG: OTC [NDF]",
+        "LastState": "OTC [NDF]",
+        "DateTime": "2026-11-30 13:36:15.713",
+        "NonMovingDay": 2
+      },
+      "stations": {
+        "ML": "",
+        "HP": "",
+        "PT": ""
+      },
+      "tech": "",
+      "note": "",
+      "updated_at": "",
+      "reentry_flag": false,
+      "first_seen_mes_dt": "2026-11-30 13:36:15.713",
+      "active": true
+    }
+  }
+}

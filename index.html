@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>640-423-20 RAIDEN OTC WIP Board</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      --bg: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-subtle: #F4F3EF;
+      --border: #E7E5E4;
+      --border-strong: #D6D3D1;
+      --text: #1C1917;
+      --text-muted: #57534E;
+      --text-faint: #78716C;
+
+      /* Muji Pastel Accents */
+      --pass-bg: #DCECE2;
+      --pass-fg: #1F4E35;
+      --pass-bd: #B8D8C4;
+
+      --verify-bg: #F6E9CE;
+      --verify-fg: #6B4A12;
+      --verify-bd: #E5CE9E;
+
+      --fail-bg: #F4D8D8;
+      --fail-fg: #6E2424;
+      --fail-bd: #E2B4B4;
+
+      --otc-test-bg: #DFECF5;
+      --otc-test-fg: #1E4968;
+
+      --otc-ndf-bg: #EAE3F5;
+      --otc-ndf-fg: #442A6B;
+
+      --age-bar: #C96A5B;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    /* Top Header Bar */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title-group h1 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .meta-tag {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .sync-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4D8B68;
+      margin-right: 5px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    button:hover { background: var(--surface-subtle); }
+
+    button.primary {
+      background: #292524;
+      color: #FAF9F6;
+      border-color: #292524;
+    }
+
+    button.primary:hover { background: #44403C; }
+
+    /* KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .kpi-cell {
+      padding: 10px 20px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .kpi-cell:last-child { border-right: none; }
+    .kpi-cell:hover { background: var(--surface-subtle); }
+    .kpi-cell.active { background: var(--surface-subtle); box-shadow: inset 0 -2px 0 #292524; }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .kpi-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 4px 10px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: #292524;
+      color: #FAF9F6;
+      border-color: #292524;
+    }
+
+    input[type="text"], input[type="date"], textarea {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 5px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    input[type="text"]:focus, input[type="date"]:focus, textarea:focus {
+      outline: none;
+      border-color: #292524;
+    }
+
+    /* Main Table */
+    .table-wrap {
+      padding: 16px 24px 40px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    th.station-col {
+      text-align: center;
+      background: #EFECE6;
+      color: var(--text);
+    }
+
+    td {
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      padding: 7px 10px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    tr:hover td { background: #FCFCFA; }
+
+    tr.aged td:first-child {
+      box-shadow: inset 3px 0 0 var(--age-bar);
+    }
+
+    .sn-cell {
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sn-cell:hover { text-decoration: underline; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .badge-otc { background: var(--otc-test-bg); color: var(--otc-test-fg); }
+    .badge-ndf { background: var(--otc-ndf-bg); color: var(--otc-ndf-fg); }
+    .badge-reentry {
+      background: #FDE8E8;
+      color: #8A2424;
+      border: 1px solid #E5B8B8;
+      margin-left: 6px;
+      font-size: 10px;
+    }
+
+    /* 1-Click Segmented Station Pills */
+    .pill-group {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .pill-group.locked {
+      border-color: var(--border);
+      background: #F5F4F0;
+      opacity: 0.48;
+    }
+
+    .pill-btn {
+      border: none;
+      border-right: 1px solid var(--border);
+      border-radius: 0;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      background: transparent;
+      color: var(--text-faint);
+      cursor: pointer;
+    }
+
+    .pill-btn:last-child { border-right: none; }
+    .pill-btn:hover:not(:disabled) { background: var(--surface-subtle); color: var(--text); }
+
+    .pill-btn:disabled {
+      cursor: not-allowed;
+      color: #A8A29E;
+    }
+
+    .pill-btn.active-PASS {
+      background: var(--pass-bg);
+      color: var(--pass-fg);
+      font-weight: 600;
+    }
+
+    .pill-btn.active-VERIFY {
+      background: var(--verify-bg);
+      color: var(--verify-fg);
+      font-weight: 600;
+    }
+
+    .pill-btn.active-FAIL {
+      background: var(--fail-bg);
+      color: var(--fail-fg);
+      font-weight: 600;
+    }
+
+    .skipped-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      color: #78716C;
+      background: #F4F3EF;
+      border: 1px dashed #D6D3D1;
+    }
+
+    .note-btn {
+      font-size: 11px;
+      padding: 3px 8px;
+      color: var(--text-muted);
+    }
+
+    .note-preview {
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 25, 23, 0.35);
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      width: 640px;
+      max-width: 95vw;
+      padding: 20px;
+    }
+
+    .modal h2 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .modal p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .modal textarea {
+      width: 100%;
+      height: 180px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      margin-bottom: 12px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .date-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    .outlook-preview-box {
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: #FFFFFF;
+      padding: 16px;
+      max-height: 390px;
+      overflow: auto;
+      margin-bottom: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 24px;
+      background: #292524;
+      color: #FAF9F6;
+      padding: 8px 14px;
+      border-radius: 4px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 900px) {
+      .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="title-group">
+    <h1>640-423-20 RAIDEN FULL HLA — OTC WIP</h1>
+    <span class="meta-tag" id="mesUpdatedText">MES Snapshot: Loading...</span>
+    <span class="meta-tag"><span class="sync-dot"></span>Flow: 1. ML &rarr; 2. HP / PT (Fail &rarr; Debug)</span>
+  </div>
+  <div class="header-actions">
+    <button onclick="openPasteModal()" class="primary">Update Morning WIP</button>
+    <button onclick="openOutlookReportModal()">Shift Report (Outlook / TXT)</button>
+    <button onclick="openWeeklyLogModal()">Weekly Audit &amp; Report</button>
+    <button onclick="exportCSV()">Export CSV</button>
+  </div>
+</header>
+
+<section class="kpi-strip">
+  <div class="kpi-cell active" data-filter="ALL" onclick="setFilter('ALL')">
+    <span class="kpi-label">Active OTC</span>
+    <span class="kpi-val" id="kpiTotal">0</span>
+  </div>
+  <div class="kpi-cell" data-filter="OTC_TEST" onclick="setFilter('OTC_TEST')">
+    <span class="kpi-label">OTC_TEST</span>
+    <span class="kpi-val" id="kpiOtcTest">0</span>
+  </div>
+  <div class="kpi-cell" data-filter="OTC [NDF]" onclick="setFilter('OTC [NDF]')">
+    <span class="kpi-label">OTC [NDF]</span>
+    <span class="kpi-val" id="kpiOtcNdf">0</span>
+  </div>
+  <div class="kpi-cell" data-filter="VERIFY" onclick="setFilter('VERIFY')">
+    <span class="kpi-label">Under Verify</span>
+    <span class="kpi-val" id="kpiVerify">0</span>
+  </div>
+  <div class="kpi-cell" data-filter="FAIL" onclick="setFilter('FAIL')">
+    <span class="kpi-label">Fail &rarr; Debug</span>
+    <span class="kpi-val" id="kpiFail">0</span>
+  </div>
+  <div class="kpi-cell" data-filter="ALL_PASS" onclick="setFilter('ALL_PASS')">
+    <span class="kpi-label">All 3 Passed</span>
+    <span class="kpi-val" id="kpiPass">0</span>
+  </div>
+</section>
+
+<div class="toolbar">
+  <div class="filter-group">
+    <span class="chip active" data-filter="ALL" onclick="setFilter('ALL')">All Units</span>
+    <span class="chip" data-filter="PENDING_ML" onclick="setFilter('PENDING_ML')">1. Pending ML</span>
+    <span class="chip" data-filter="READY_HP_PT" onclick="setFilter('READY_HP_PT')">2. ML Passed (Pending HP/PT)</span>
+    <span class="chip" data-filter="VERIFY" onclick="setFilter('VERIFY')">Under Verify</span>
+    <span class="chip" data-filter="FAIL" onclick="setFilter('FAIL')">Fail &rarr; Debug</span>
+    <span class="chip" data-filter="AGED" onclick="setFilter('AGED')">Aged &ge; 4d</span>
+  </div>
+  <div>
+    <input type="text" id="searchInput" placeholder="Filter SerialNo or WorkOrder..." oninput="renderTable()" />
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Serial No.</th>
+        <th>Work Order</th>
+        <th>MES Queue</th>
+        <th>Last State Time</th>
+        <th>Idle</th>
+        <th class="station-col">1. ML Station (First)</th>
+        <th class="station-col">2A. HP Station</th>
+        <th class="station-col">2B. PT Station</th>
+        <th>Tech / Remark</th>
+      </tr>
+    </thead>
+    <tbody id="wipBody"></tbody>
+  </table>
+</div>
+
+<!-- Paste New Morning WIP Modal -->
+<div class="modal-backdrop" id="pasteModal">
+  <div class="modal">
+    <h2>Update Morning MES WIP</h2>
+    <p>Paste the full raw MES WIP dump below. Existing ML, HP, and PT station statuses for ongoing SNs are automatically preserved; completed SNs are archived and logged.</p>
+    <textarea id="rawWipInput" placeholder="Paste full 640-423-20 RAIDEN FULL HLA WIP Status text here..."></textarea>
+    <div class="modal-footer">
+      <button onclick="closeModal('pasteModal')">Cancel</button>
+      <button class="primary" onclick="submitWipUpdate()">Merge &amp; Update Board</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tech / Note Modal -->
+<div class="modal-backdrop" id="noteModal">
+  <div class="modal" style="width: 440px;">
+    <h2 id="noteModalTitle">Unit Remark</h2>
+    <p>Log technician initials and verification observations.</p>
+    <div style="margin-bottom: 10px;">
+      <label style="display:block; font-size:11px; color:var(--text-muted); margin-bottom:4px;">Technician Initials / Badge</label>
+      <input type="text" id="techInput" style="width:100%;" placeholder="e.g. AARON / T04" />
+    </div>
+    <div style="margin-bottom: 12px;">
+      <label style="display:block; font-size:11px; color:var(--text-muted); margin-bottom:4px;">Remark / Failure Symptom</label>
+      <textarea id="noteInput" style="height:80px;" placeholder="Enter test note..."></textarea>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <button onclick="resetUnitStations()" style="color:#8A2424; border-color:#E2B4B4;">Reset ML/HP/PT</button>
+      <div style="display:flex; gap:8px;">
+        <button onclick="closeModal('noteModal')">Cancel</button>
+        <button class="primary" onclick="saveUnitNote()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Shift Report Modal (Outlook Formatted Table + TXT Download) -->
+<div class="modal-backdrop" id="reportModal">
+  <div class="modal" style="width: 860px;">
+    <h2>Shift WIP Report (Outlook Ready)</h2>
+    <p>Click <strong>Copy for Outlook</strong> and paste (<code>Ctrl+V</code>) directly into your Outlook email—real HTML tables and pastel status badges stay perfectly aligned.</p>
+    <div class="outlook-preview-box" id="outlookPreviewBox"></div>
+    <div class="modal-footer">
+      <button onclick="closeModal('reportModal')">Close</button>
+      <button onclick="downloadTxtReport()">Download .TXT</button>
+      <button onclick="openOutlookDraft()">Open in Outlook App</button>
+      <button class="primary" onclick="copyForOutlook()">Copy for Outlook (Formatted Table)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Weekly Audit Log & Summary Report Modal -->
+<div class="modal-backdrop" id="weeklyModal">
+  <div class="modal" style="width: 900px;">
+    <h2>Weekly Audit Log &amp; Engineering Rollup</h2>
+    <p>Every station change, remark, unit entry, and WIP sync is logged to <code>wip_event_log.jsonl</code>. Select a date range to review throughput, station pass/fail counts, and full audit trail.</p>
+    <div class="date-controls">
+      <span style="font-size:11px; font-weight:600; color:var(--text-muted);">FROM:</span>
+      <input type="date" id="logStartDate" />
+      <span style="font-size:11px; font-weight:600; color:var(--text-muted);">TO:</span>
+      <input type="date" id="logEndDate" />
+      <button onclick="setQuickRange(7)">Last 7 Days</button>
+      <button onclick="setQuickRange(14)">Last 14 Days</button>
+      <button class="primary" onclick="loadWeeklyLogs()">Generate Weekly Report</button>
+    </div>
+    <div class="outlook-preview-box" id="weeklyPreviewBox">Loading log data...</div>
+    <div class="modal-footer">
+      <button onclick="closeModal('weeklyModal')">Close</button>
+      <button onclick="exportWeeklyLogCSV()">Export Audit CSV</button>
+      <button class="primary" onclick="copyWeeklyForOutlook()">Copy Weekly Report for Outlook</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let appState = null;
+  let currentVersion = -1;
+  let activeFilter = 'ALL';
+  let editingSn = null;
+  let cachedWeeklyEvents = [];
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  async function fetchState() {
+    try {
+      const res = await fetch('/api/state', { cache: 'no-store' });
+      const data = await res.json();
+      if (data.version !== currentVersion) {
+        appState = data;
+        currentVersion = data.version;
+        document.getElementById('mesUpdatedText').textContent = `MES Snapshot: ${data.mes_updated_at}`;
+        renderTable();
+      }
+    } catch (err) {
+      console.error('Sync error:', err);
+    }
+  }
+
+  function getActiveUnits() {
+    if (!appState || !appState.units) return [];
+    const order = appState.active_sns || [];
+    const list = order
+      .map(sn => appState.units[sn])
+      .filter(u => u && u.active !== false);
+
+    return list.sort((a, b) => (b.mes.NonMovingDay || 0) - (a.mes.NonMovingDay || 0));
+  }
+
+  function setFilter(filter) {
+    activeFilter = filter;
+    document.querySelectorAll('.kpi-cell, .chip').forEach(el => {
+      el.classList.toggle('active', el.dataset.filter === filter);
+    });
+    renderTable();
+  }
+
+  /* Rules:
+     1. ML must be PASS before HP or PT can be clicked.
+     2. If HP or PT is marked FAIL, the other test is NOT needed (board goes to debug).
+  */
+  function renderStationPills(sn, station, st) {
+    const mlPassed = st.ML === 'PASS';
+    const currentVal = st[station] || '';
+
+    if (station === 'HP' && mlPassed && st.PT === 'FAIL' && !currentVal) {
+      return `<span class="skipped-tag" title="PT failed — board sent to debug, HP not needed">Not Needed (PT Fail)</span>`;
+    }
+    if (station === 'PT' && mlPassed && st.HP === 'FAIL' && !currentVal) {
+      return `<span class="skipped-tag" title="HP failed — board sent to debug, PT not needed">Not Needed (HP Fail)</span>`;
+    }
+
+    const isLocked = (station === 'HP' || station === 'PT') && !mlPassed;
+    const options = [
+      { key: 'PASS', label: 'PASS' },
+      { key: 'VERIFY', label: 'VERIFY' },
+      { key: 'FAIL', label: 'FAIL' }
+    ];
+    const lockTitle = isLocked ? ' title="Locked: ML must PASS first"' : '';
+    return `<div class="pill-group ${isLocked ? 'locked' : ''}"${lockTitle}>` + options.map(opt => {
+      const isActive = !isLocked && currentVal === opt.key;
+      const cls = isActive ? `pill-btn active-${opt.key}` : 'pill-btn';
+      const nextVal = isActive ? '' : opt.key;
+      const disabledAttr = isLocked ? ' disabled' : '';
+      return `<button class="${cls}"${disabledAttr} onclick="toggleStation('${sn}', '${station}', '${nextVal}')">${opt.label}</button>`;
+    }).join('') + `</div>`;
+  }
+
+  function renderTable() {
+    const units = getActiveUnits();
+    const query = document.getElementById('searchInput').value.trim().toUpperCase();
+
+    let otcTest = 0, otcNdf = 0, verifyCnt = 0, failCnt = 0, allPassCnt = 0;
+    units.forEach(u => {
+      if (u.mes.LastState === 'OTC_TEST') otcTest++;
+      if (u.mes.LastState === 'OTC [NDF]') otcNdf++;
+      const st = u.stations || { ML: '', HP: '', PT: '' };
+      const mlPassed = st.ML === 'PASS';
+      const hasFail = st.ML === 'FAIL' || (mlPassed && (st.HP === 'FAIL' || st.PT === 'FAIL'));
+      const hasVerify = !hasFail && (st.ML === 'VERIFY' || (mlPassed && (st.HP === 'VERIFY' || st.PT === 'VERIFY')));
+      if (hasFail) failCnt++;
+      if (hasVerify) verifyCnt++;
+      if (st.ML === 'PASS' && st.HP === 'PASS' && st.PT === 'PASS') allPassCnt++;
+    });
+
+    document.getElementById('kpiTotal').textContent = units.length;
+    document.getElementById('kpiOtcTest').textContent = otcTest;
+    document.getElementById('kpiOtcNdf').textContent = otcNdf;
+    document.getElementById('kpiVerify').textContent = verifyCnt;
+    document.getElementById('kpiFail').textContent = failCnt;
+    document.getElementById('kpiPass').textContent = allPassCnt;
+
+    const filtered = units.filter(u => {
+      const st = u.stations || { ML: '', HP: '', PT: '' };
+      const mlPassed = st.ML === 'PASS';
+      const hasFail = st.ML === 'FAIL' || (mlPassed && (st.HP === 'FAIL' || st.PT === 'FAIL'));
+      const hasVerify = st.ML === 'VERIFY' || (mlPassed && (st.HP === 'VERIFY' || st.PT === 'VERIFY'));
+      if (query && !u.mes.SerialNo.toUpperCase().includes(query) && !u.mes.WorkOrder.toUpperCase().includes(query)) {
+        return false;
+      }
+      if (activeFilter === 'OTC_TEST') return u.mes.LastState === 'OTC_TEST';
+      if (activeFilter === 'OTC [NDF]') return u.mes.LastState === 'OTC [NDF]';
+      if (activeFilter === 'VERIFY') return hasVerify;
+      if (activeFilter === 'FAIL') return hasFail;
+      if (activeFilter === 'ALL_PASS') return st.ML === 'PASS' && st.HP === 'PASS' && st.PT === 'PASS';
+      if (activeFilter === 'PENDING_ML') return !st.ML;
+      if (activeFilter === 'READY_HP_PT') return mlPassed && !hasFail && (!st.HP || !st.PT);
+      if (activeFilter === 'AGED') return (u.mes.NonMovingDay || 0) >= 4;
+      return true;
+    });
+
+    const tbody = document.getElementById('wipBody');
+    tbody.innerHTML = filtered.map(u => {
+      const m = u.mes;
+      const st = u.stations || { ML: '', HP: '', PT: '' };
+      const aged = (m.NonMovingDay || 0) >= 4;
+      const queueBadge = m.LastState === 'OTC [NDF]'
+        ? `<span class="badge badge-ndf">OTC [NDF]</span>`
+        : `<span class="badge badge-otc">OTC_TEST</span>`;
+      const reentryBadge = u.reentry_flag
+        ? `<span class="badge badge-reentry" title="Unit re-entered queue after prior verify">RE-ENTRY</span>`
+        : '';
+
+      const remarkText = [u.tech, u.note].filter(Boolean).join(' — ');
+
+      return `<tr class="${aged ? 'aged' : ''}">
+        <td class="mono sn-cell" onclick="copySn('${m.SerialNo}')" title="Click to copy SN">${m.SerialNo}${reentryBadge}</td>
+        <td class="mono">${m.WorkOrder}</td>
+        <td>${queueBadge}</td>
+        <td class="mono" style="color:var(--text-muted)">${m.DateTime.slice(0, 16)}</td>
+        <td class="mono" style="font-weight:${aged ? '600' : '400'}; color:${aged ? '#9A3412' : 'var(--text-muted)'}">${m.NonMovingDay}d</td>
+        <td style="text-align:center;">${renderStationPills(m.SerialNo, 'ML', st)}</td>
+        <td style="text-align:center;">${renderStationPills(m.SerialNo, 'HP', st)}</td>
+        <td style="text-align:center;">${renderStationPills(m.SerialNo, 'PT', st)}</td>
+        <td>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button class="note-btn" onclick="openNoteModal('${m.SerialNo}')">${remarkText ? 'Edit' : '+ Note'}</button>
+            ${remarkText ? `<span class="note-preview" title="${remarkText}">${remarkText}</span>` : ''}
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function toggleStation(sn, station, status) {
+    const unit = appState && appState.units ? appState.units[sn] : null;
+    if (!unit) return;
+
+    if ((station === 'HP' || station === 'PT') && status !== '' && unit.stations.ML !== 'PASS') {
+      showToast(`ML must PASS first before marking ${station}`);
+      return;
+    }
+
+    if (station === 'HP' && status !== '' && unit.stations.PT === 'FAIL') {
+      showToast('PT already FAILED — board sent to debug, HP not needed');
+      return;
+    }
+
+    if (station === 'PT' && status !== '' && unit.stations.HP === 'FAIL') {
+      showToast('HP already FAILED — board sent to debug, PT not needed');
+      return;
+    }
+
+    // Optimistic UI update
+    unit.stations[station] = status;
+    if (station === 'ML' && status !== 'PASS') {
+      unit.stations.HP = '';
+      unit.stations.PT = '';
+    }
+    if ((station === 'HP' || station === 'PT') && status === 'FAIL') {
+      const sibling = station === 'HP' ? 'PT' : 'HP';
+      if (unit.stations[sibling] !== 'PASS') {
+        unit.stations[sibling] = '';
+      }
+      showToast(`${station} FAILED — ${sibling} skipped (board sent to debug)`);
+    }
+    renderTable();
+
+    const res = await fetch('/api/update_unit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sn, station, status, clear_reentry: true })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      showToast(data.error || 'Update rejected');
+      fetchState();
+      return;
+    }
+    appState = data.state;
+    currentVersion = data.state.version;
+    renderTable();
+  }
+
+  function copySn(sn) {
+    navigator.clipboard?.writeText(sn);
+    showToast(`Copied ${sn}`);
+  }
+
+  function openPasteModal() {
+    document.getElementById('rawWipInput').value = '';
+    document.getElementById('pasteModal').classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  async function submitWipUpdate() {
+    const raw_wip = document.getElementById('rawWipInput').value;
+    const res = await fetch('/api/sync_wip', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ raw_wip })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      alert(data.error || 'Failed to parse WIP data.');
+      return;
+    }
+    appState = data.state;
+    currentVersion = data.state.version;
+    document.getElementById('mesUpdatedText').textContent = `MES Snapshot: ${data.state.mes_updated_at}`;
+    closeModal('pasteModal');
+    renderTable();
+    const s = data.summary;
+    showToast(`Synced: ${s.retained} kept, ${s.new} new, ${s.archived} archived`);
+  }
+
+  function openNoteModal(sn) {
+    editingSn = sn;
+    const u = appState.units[sn];
+    document.getElementById('noteModalTitle').textContent = `Unit ${sn} (${u.mes.WorkOrder})`;
+    document.getElementById('techInput').value = u.tech || '';
+    document.getElementById('noteInput').value = u.note || '';
+    document.getElementById('noteModal').classList.add('open');
+  }
+
+  async function saveUnitNote() {
+    if (!editingSn) return;
+    const tech = document.getElementById('techInput').value;
+    const note = document.getElementById('noteInput').value;
+    const res = await fetch('/api/update_unit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sn: editingSn, tech, note })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      appState = data.state;
+      currentVersion = data.state.version;
+      closeModal('noteModal');
+      renderTable();
+      showToast(`Saved note for ${editingSn}`);
+    }
+  }
+
+  async function resetUnitStations() {
+    if (!editingSn) return;
+    const res = await fetch('/api/update_unit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sn: editingSn, reset_stations: true })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      appState = data.state;
+      currentVersion = data.state.version;
+      closeModal('noteModal');
+      renderTable();
+      showToast(`Reset ML/HP/PT for ${editingSn}`);
+    }
+  }
+
+  function computeReportMetrics() {
+    const units = getActiveUnits();
+    const generatedAt = new Date().toLocaleString('en-GB', { hour12: false });
+    const mesTs = (appState && appState.mes_updated_at) || 'Unknown';
+
+    let otcTest = 0, otcNdf = 0, agedCnt = 0;
+    let verifyCnt = 0, failCnt = 0, allPassCnt = 0, pendingMlCnt = 0, readyHpPtCnt = 0;
+    const stStats = {
+      ML: { PASS: 0, VERIFY: 0, FAIL: 0, PENDING: 0 },
+      HP: { PASS: 0, VERIFY: 0, FAIL: 0, PENDING: 0, SKIPPED: 0 },
+      PT: { PASS: 0, VERIFY: 0, FAIL: 0, PENDING: 0, SKIPPED: 0 }
+    };
+
+    units.forEach(u => {
+      if (u.mes.LastState === 'OTC_TEST') otcTest++;
+      if (u.mes.LastState === 'OTC [NDF]') otcNdf++;
+      if ((u.mes.NonMovingDay || 0) >= 4) agedCnt++;
+
+      const st = u.stations || { ML: '', HP: '', PT: '' };
+      const mlPassed = st.ML === 'PASS';
+      const hasFail = st.ML === 'FAIL' || (mlPassed && (st.HP === 'FAIL' || st.PT === 'FAIL'));
+      const hasVerify = !hasFail && (st.ML === 'VERIFY' || (mlPassed && (st.HP === 'VERIFY' || st.PT === 'VERIFY')));
+
+      if (hasVerify) verifyCnt++;
+      if (hasFail) failCnt++;
+      if (st.ML === 'PASS' && st.HP === 'PASS' && st.PT === 'PASS') allPassCnt++;
+      if (!st.ML) pendingMlCnt++;
+      if (mlPassed && !hasFail && (!st.HP || !st.PT)) readyHpPtCnt++;
+
+      // ML stats
+      const mlVal = st.ML || 'PENDING';
+      if (stStats.ML[mlVal] !== undefined) stStats.ML[mlVal]++;
+
+      // HP stats
+      if (!mlPassed) {
+        stStats.HP.SKIPPED++;
+      } else if (st.PT === 'FAIL' && !st.HP) {
+        stStats.HP.SKIPPED++;
+      } else {
+        const hv = st.HP || 'PENDING';
+        if (stStats.HP[hv] !== undefined) stStats.HP[hv]++;
+      }
+
+      // PT stats
+      if (!mlPassed) {
+        stStats.PT.SKIPPED++;
+      } else if (st.HP === 'FAIL' && !st.PT) {
+        stStats.PT.SKIPPED++;
+      } else {
+        const pv = st.PT || 'PENDING';
+        if (stStats.PT[pv] !== undefined) stStats.PT[pv]++;
+      }
+    });
+
+    const failUnits = units.filter(u => {
+      const st = u.stations || {};
+      return st.ML === 'FAIL' || (st.ML === 'PASS' && (st.HP === 'FAIL' || st.PT === 'FAIL'));
+    });
+    const verifyUnits = units.filter(u => {
+      const st = u.stations || {};
+      const hasFail = st.ML === 'FAIL' || (st.ML === 'PASS' && (st.HP === 'FAIL' || st.PT === 'FAIL'));
+      return !hasFail && (st.ML === 'VERIFY' || (st.ML === 'PASS' && (st.HP === 'VERIFY' || st.PT === 'VERIFY')));
+    });
+
+    return {
+      units, generatedAt, mesTs, otcTest, otcNdf, agedCnt,
+      verifyCnt, failCnt, allPassCnt, pendingMlCnt, readyHpPtCnt,
+      stStats, failUnits, verifyUnits
+    };
+  }
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function buildOutlookHtmlReport() {
+    const m = computeReportMetrics();
+
+    const pillStyle = (val, muted = false) => {
+      if (muted) return 'color:#A8A29E; font-style:italic;';
+      if (val === 'PASS') return 'background-color:#DCECE2; color:#1F4E35; font-weight:600; padding:2px 8px; border-radius:3px; display:inline-block;';
+      if (val === 'VERIFY') return 'background-color:#F6E9CE; color:#6B4A12; font-weight:600; padding:2px 8px; border-radius:3px; display:inline-block;';
+      if (val === 'FAIL') return 'background-color:#F4D8D8; color:#6E2424; font-weight:600; padding:2px 8px; border-radius:3px; display:inline-block;';
+      return 'color:#57534E; font-weight:500;';
+    };
+
+    const queueStyle = (q) => q === 'OTC [NDF]'
+      ? 'background-color:#EAE3F5; color:#442A6B; padding:2px 7px; border-radius:3px; font-weight:500;'
+      : 'background-color:#DFECF5; color:#1E4968; padding:2px 7px; border-radius:3px; font-weight:500;';
+
+    let actionHtml = '';
+    if (m.failUnits.length > 0 || m.verifyUnits.length > 0) {
+      const actionRows = [];
+      m.failUnits.forEach(u => {
+        const st = u.stations || {};
+        const failedSt = ['ML', 'HP', 'PT'].filter(k => st[k] === 'FAIL').join(', ');
+        const note = [u.tech, u.note].filter(Boolean).join(' - ') || 'Sent to Debug (no remark)';
+        actionRows.push(`
+          <tr>
+            <td style="padding:5px 8px; border:1px solid #D6D3D1;"><span style="${pillStyle('FAIL')}">FAIL &rarr; DEBUG</span></td>
+            <td style="padding:5px 8px; border:1px solid #D6D3D1; font-family:Consolas,monospace; font-weight:600;">${escHtml(u.mes.SerialNo)}</td>
+            <td style="padding:5px 8px; border:1px solid #D6D3D1; font-family:Consolas,monospace;">${escHtml(u.mes.WorkOrder)}</td>
+            <td style="padding:5px 8px; border:1px solid #D6D3D1; font-weight:600;">${escHtml(failedSt)}</td>
+            <td style="padding:5px 8px; border:1px solid #D6D3D1;">${u.mes.NonMovingDay}d</td>
+            <td style="padding:5px 8px; border:1px solid #D6D3D1;">${escHtml(note)}</td>
+          </tr>`);
+      });
+      m.verifyUnits.forEach(u => {
+        const st = u.stations || {};
+        const verSt = ['ML', 'HP', 'PT'].filter(k => st[k] === 'VERIFY').join(', ');
+        const note = [u.tech, u.note].filter(Boolean).join(' - ') || 'No remark';
+        actionRows.push(`
+          <tr>
+            <td style="padding:5px 8px; border:1px solid #D6D3D1;"><span style="${pillStyle('VERIFY')}">UNDER VERIFY</span></td>
+            <td style="padding:5px 8px; border:1px solid #D6D3D1; font-family:Consolas,monospace; font-weight:600;">${escHtml(u.mes.SerialNo)}</td>
+            <td style="padding:5px 8px; border:1px solid #D6D3D1; font-family:Consolas,monospace;">${escHtml(u.mes.WorkOrder)}</td>
+            <td style="padding:5px 8px; border:1px solid #D6D3D1; font-weight:600;">${escHtml(verSt)}</td>
+            <td style="padding:5px 8px; border:1px solid #D6D3D1;">${u.mes.NonMovingDay}d</td>
+            <td style="padding:5px 8px; border:1px solid #D6D3D1;">${escHtml(note)}</td>
+          </tr>`);
+      });
+
+      actionHtml = `
+        <h3 style="font-size:13px; margin:16px 0 6px; color:#1C1917; text-transform:uppercase;">3. Action Items (Fail &rarr; Debug / Under Verify)</h3>
+        <table style="border-collapse:collapse; width:100%; font-size:12px;">
+          <thead>
+            <tr style="background-color:#F4F3EF; color:#57534E; text-align:left;">
+              <th style="padding:6px 8px; border:1px solid #D6D3D1;">Status</th>
+              <th style="padding:6px 8px; border:1px solid #D6D3D1;">Serial No.</th>
+              <th style="padding:6px 8px; border:1px solid #D6D3D1;">Work Order</th>
+              <th style="padding:6px 8px; border:1px solid #D6D3D1;">Station</th>
+              <th style="padding:6px 8px; border:1px solid #D6D3D1;">Idle</th>
+              <th style="padding:6px 8px; border:1px solid #D6D3D1;">Tech / Remark</th>
+            </tr>
+          </thead>
+          <tbody>${actionRows.join('')}</tbody>
+        </table>`;
+    }
+
+    const detailRows = m.units.map(u => {
+      const mes = u.mes;
+      const st = u.stations || { ML: '', HP: '', PT: '' };
+      const mlPassed = st.ML === 'PASS';
+      const aged = (mes.NonMovingDay || 0) >= 4;
+      const remark = [u.tech, u.note].filter(Boolean).join(' - ');
+      const flag = u.reentry_flag ? ' <span style="background-color:#FDE8E8; color:#8A2424; padding:1px 5px; font-size:10px; border-radius:2px;">RE-ENTRY</span>' : '';
+
+      const mlLabel = st.ML || 'PENDING';
+      const hpMuted = !mlPassed || (st.PT === 'FAIL' && !st.HP);
+      const ptMuted = !mlPassed || (st.HP === 'FAIL' && !st.PT);
+      const hpLabel = !mlPassed ? '-' : (st.PT === 'FAIL' && !st.HP ? 'N/A (Debug)' : (st.HP || 'PENDING'));
+      const ptLabel = !mlPassed ? '-' : (st.HP === 'FAIL' && !st.PT ? 'N/A (Debug)' : (st.PT || 'PENDING'));
+
+      return `
+        <tr>
+          <td style="padding:5px 8px; border:1px solid #D6D3D1; ${aged ? 'border-left:3px solid #C96A5B;' : ''} font-family:Consolas,monospace; font-weight:600;">${escHtml(mes.SerialNo)}${flag}</td>
+          <td style="padding:5px 8px; border:1px solid #D6D3D1; font-family:Consolas,monospace;">${escHtml(mes.WorkOrder)}</td>
+          <td style="padding:5px 8px; border:1px solid #D6D3D1;"><span style="${queueStyle(mes.LastState)}">${escHtml(mes.LastState)}</span></td>
+          <td style="padding:5px 8px; border:1px solid #D6D3D1; font-family:Consolas,monospace; ${aged ? 'color:#9A3412; font-weight:600;' : 'color:#57534E;'}">${mes.NonMovingDay}d</td>
+          <td style="padding:5px 8px; border:1px solid #D6D3D1; text-align:center;"><span style="${pillStyle(st.ML, false)}">${mlLabel}</span></td>
+          <td style="padding:5px 8px; border:1px solid #D6D3D1; text-align:center;"><span style="${pillStyle(st.HP, hpMuted)}">${hpLabel}</span></td>
+          <td style="padding:5px 8px; border:1px solid #D6D3D1; text-align:center;"><span style="${pillStyle(st.PT, ptMuted)}">${ptLabel}</span></td>
+          <td style="padding:5px 8px; border:1px solid #D6D3D1; color:#57534E;">${escHtml(remark)}</td>
+        </tr>`;
+    }).join('');
+
+    const stationRows = ['ML', 'HP', 'PT'].map(k => {
+      const s = m.stStats[k];
+      const skippedText = k === 'ML' ? '0' : `${s.SKIPPED}`;
+      return `
+        <tr>
+          <td style="padding:5px 10px; border:1px solid #D6D3D1; font-weight:600; background-color:#FAF9F6;">${k === 'ML' ? '1. ML (First)' : (k === 'HP' ? '2A. HP' : '2B. PT')}</td>
+          <td style="padding:5px 10px; border:1px solid #D6D3D1; text-align:center; background-color:#DCECE2; color:#1F4E35; font-weight:600;">${s.PASS}</td>
+          <td style="padding:5px 10px; border:1px solid #D6D3D1; text-align:center; background-color:#F6E9CE; color:#6B4A12; font-weight:600;">${s.VERIFY}</td>
+          <td style="padding:5px 10px; border:1px solid #D6D3D1; text-align:center; background-color:#F4D8D8; color:#6E2424; font-weight:600;">${s.FAIL}</td>
+          <td style="padding:5px 10px; border:1px solid #D6D3D1; text-align:center; color:#1C1917; font-weight:600;">${s.PENDING}</td>
+          <td style="padding:5px 10px; border:1px solid #D6D3D1; text-align:center; color:#78716C;">${skippedText}</td>
+        </tr>`;
+    }).join('');
+
+    return `
+      <div style="font-family:'Segoe UI',Calibri,Arial,sans-serif; color:#1C1917; font-size:13px; line-height:1.45;">
+        <div style="border-bottom:2px solid #292524; padding-bottom:6px; margin-bottom:12px;">
+          <strong style="font-size:15px; letter-spacing:0.02em;">640-423-20 RAIDEN FULL HLA — OTC WIP SHIFT REPORT</strong><br/>
+          <span style="font-size:12px; color:#57534E;">Generated: ${escHtml(m.generatedAt)} &nbsp;|&nbsp; MES Snapshot: ${escHtml(m.mesTs)} &nbsp;|&nbsp; Flow: 1. ML &rarr; 2. HP / PT (Any Fail &rarr; Debug)</span>
+        </div>
+
+        <h3 style="font-size:13px; margin:12px 0 6px; color:#1C1917; text-transform:uppercase;">1. Executive WIP Summary</h3>
+        <table style="border-collapse:collapse; width:100%; font-size:12px; margin-bottom:12px;">
+          <tr style="background-color:#F4F3EF; color:#57534E;">
+            <th style="padding:6px 8px; border:1px solid #D6D3D1;">Active OTC Total</th>
+            <th style="padding:6px 8px; border:1px solid #D6D3D1;">Pending ML</th>
+            <th style="padding:6px 8px; border:1px solid #D6D3D1;">Ready for HP/PT</th>
+            <th style="padding:6px 8px; border:1px solid #D6D3D1;">All 3 Passed</th>
+            <th style="padding:6px 8px; border:1px solid #D6D3D1;">Under Verify</th>
+            <th style="padding:6px 8px; border:1px solid #D6D3D1;">Fail &rarr; Debug</th>
+            <th style="padding:6px 8px; border:1px solid #D6D3D1;">Aged (&ge; 4d)</th>
+          </tr>
+          <tr style="text-align:center; font-family:Consolas,monospace; font-size:14px; font-weight:600;">
+            <td style="padding:6px 8px; border:1px solid #D6D3D1;">${m.units.length}</td>
+            <td style="padding:6px 8px; border:1px solid #D6D3D1; color:#57534E;">${m.pendingMlCnt}</td>
+            <td style="padding:6px 8px; border:1px solid #D6D3D1; color:#1E4968;">${m.readyHpPtCnt}</td>
+            <td style="padding:6px 8px; border:1px solid #D6D3D1; color:#1F4E35;">${m.allPassCnt}</td>
+            <td style="padding:6px 8px; border:1px solid #D6D3D1; color:#6B4A12;">${m.verifyCnt}</td>
+            <td style="padding:6px 8px; border:1px solid #D6D3D1; color:#6E2424;">${m.failCnt}</td>
+            <td style="padding:6px 8px; border:1px solid #D6D3D1; color:#9A3412;">${m.agedCnt}</td>
+          </tr>
+        </table>
+
+        <h3 style="font-size:13px; margin:12px 0 6px; color:#1C1917; text-transform:uppercase;">2. Station Breakdown (Sequential + Debug Bypass)</h3>
+        <table style="border-collapse:collapse; width:620px; max-width:100%; font-size:12px; margin-bottom:12px;">
+          <thead>
+            <tr style="background-color:#F4F3EF; color:#57534E;">
+              <th style="padding:5px 10px; border:1px solid #D6D3D1; text-align:left;">Station</th>
+              <th style="padding:5px 10px; border:1px solid #D6D3D1;">PASS</th>
+              <th style="padding:5px 10px; border:1px solid #D6D3D1;">UNDER VERIFY</th>
+              <th style="padding:5px 10px; border:1px solid #D6D3D1;">FAIL &rarr; DEBUG</th>
+              <th style="padding:5px 10px; border:1px solid #D6D3D1;">PENDING (READY)</th>
+              <th style="padding:5px 10px; border:1px solid #D6D3D1;">NOT NEEDED / AWAIT ML</th>
+            </tr>
+          </thead>
+          <tbody>${stationRows}</tbody>
+        </table>
+
+        ${actionHtml}
+
+        <h3 style="font-size:13px; margin:16px 0 6px; color:#1C1917; text-transform:uppercase;">${(m.failUnits.length > 0 || m.verifyUnits.length > 0) ? '4' : '3'}. Detailed Unit Status List (${m.units.length} Units)</h3>
+        <table style="border-collapse:collapse; width:100%; font-size:12px;">
+          <thead>
+            <tr style="background-color:#F4F3EF; color:#57534E; text-align:left;">
+              <th style="padding:6px 8px; border:1px solid #D6D3D1;">Serial No.</th>
+              <th style="padding:6px 8px; border:1px solid #D6D3D1;">Work Order</th>
+              <th style="padding:6px 8px; border:1px solid #D6D3D1;">MES Queue</th>
+              <th style="padding:6px 8px; border:1px solid #D6D3D1;">Idle</th>
+              <th style="padding:6px 8px; border:1px solid #D6D3D1; text-align:center; background-color:#EFECE6; color:#1C1917;">1. ML</th>
+              <th style="padding:6px 8px; border:1px solid #D6D3D1; text-align:center; background-color:#EFECE6; color:#1C1917;">2A. HP</th>
+              <th style="padding:6px 8px; border:1px solid #D6D3D1; text-align:center; background-color:#EFECE6; color:#1C1917;">2B. PT</th>
+              <th style="padding:6px 8px; border:1px solid #D6D3D1;">Tech / Remark</th>
+            </tr>
+          </thead>
+          <tbody>${detailRows}</tbody>
+        </table>
+      </div>`;
+  }
+
+  function buildTxtReport() {
+    const m = computeReportMetrics();
+    const pad = (str, len) => String(str).padEnd(len, ' ');
+    const lines = [];
+
+    lines.push('========================================================================================');
+    lines.push('  640-423-20 RAIDEN FULL HLA — OTC WIP SHIFT REPORT (1. ML -> 2. HP/PT | FAIL -> DEBUG)');
+    lines.push('========================================================================================');
+    lines.push(`Report Generated : ${m.generatedAt}`);
+    lines.push(`MES Snapshot     : ${m.mesTs}`);
+    lines.push('');
+    lines.push('1. EXECUTIVE WIP SUMMARY');
+    lines.push('----------------------------------------------------------------------------------------');
+    lines.push(`  Total Active OTC Units : ${m.units.length}  (OTC_TEST: ${m.otcTest} | OTC [NDF]: ${m.otcNdf})`);
+    lines.push(`  Pending ML (Step 1)    : ${m.pendingMlCnt}`);
+    lines.push(`  Ready for HP/PT        : ${m.readyHpPtCnt}`);
+    lines.push(`  All 3 Stations Passed  : ${m.allPassCnt}`);
+    lines.push(`  Under Verify           : ${m.verifyCnt}`);
+    lines.push(`  Fail -> Debug          : ${m.failCnt}`);
+    lines.push(`  Aged Units (>= 4 Days) : ${m.agedCnt}`);
+    lines.push('');
+    lines.push('2. STATION BREAKDOWN');
+    lines.push('----------------------------------------------------------------------------------------');
+    lines.push('  Station | PASS | UNDER VERIFY | FAIL -> DEBUG | PENDING (READY) | N/A OR AWAIT ML');
+    lines.push('  --------+------+--------------+---------------+-----------------+----------------');
+    ['ML', 'HP', 'PT'].forEach(k => {
+      const s = m.stStats[k];
+      const skipped = k === 'ML' ? '0' : String(s.SKIPPED);
+      lines.push(`  ${pad(k, 7)} | ${pad(s.PASS, 4)} | ${pad(s.VERIFY, 12)} | ${pad(s.FAIL, 13)} | ${pad(s.PENDING, 15)} | ${skipped}`);
+    });
+    lines.push('');
+
+    if (m.failUnits.length > 0 || m.verifyUnits.length > 0) {
+      lines.push('3. ACTION ITEMS (FAIL -> DEBUG / UNDER VERIFY)');
+      lines.push('----------------------------------------------------------------------------------------');
+      m.failUnits.forEach(u => {
+        const st = u.stations || {};
+        const failedSt = ['ML', 'HP', 'PT'].filter(k => st[k] === 'FAIL').join(', ');
+        const note = [u.tech, u.note].filter(Boolean).join(' - ') || 'Sent to Debug';
+        lines.push(`  [FAIL -> DEBUG] ${u.mes.SerialNo} (${u.mes.WorkOrder}) | Station: ${failedSt} | Idle: ${u.mes.NonMovingDay}d | ${note}`);
+      });
+      m.verifyUnits.forEach(u => {
+        const st = u.stations || {};
+        const verSt = ['ML', 'HP', 'PT'].filter(k => st[k] === 'VERIFY').join(', ');
+        const note = [u.tech, u.note].filter(Boolean).join(' - ') || 'No remark';
+        lines.push(`  [UNDER VERIFY]  ${u.mes.SerialNo} (${u.mes.WorkOrder}) | Station: ${verSt} | Idle: ${u.mes.NonMovingDay}d | ${note}`);
+      });
+      lines.push('');
+    }
+
+    lines.push(`${(m.failUnits.length > 0 || m.verifyUnits.length > 0) ? '4' : '3'}. DETAILED UNIT STATUS LIST (${m.units.length} UNITS)`);
+    lines.push('----------------------------------------------------------------------------------------');
+    lines.push(
+      pad('SerialNo', 11) +
+      pad('WorkOrder', 12) +
+      pad('MES Queue', 12) +
+      pad('Idle', 6) +
+      pad('ML', 9) +
+      pad('HP', 12) +
+      pad('PT', 12) +
+      'Tech / Remark'
+    );
+    lines.push('----------------------------------------------------------------------------------------');
+
+    m.units.forEach(u => {
+      const mes = u.mes;
+      const st = u.stations || { ML: '', HP: '', PT: '' };
+      const mlPassed = st.ML === 'PASS';
+      const flag = u.reentry_flag ? ' [RE-ENTRY]' : '';
+      const remark = [u.tech, u.note].filter(Boolean).join(' - ');
+      const hpText = !mlPassed ? '-' : (st.PT === 'FAIL' && !st.HP ? 'N/A(Debug)' : (st.HP || 'PENDING'));
+      const ptText = !mlPassed ? '-' : (st.HP === 'FAIL' && !st.PT ? 'N/A(Debug)' : (st.PT || 'PENDING'));
+      lines.push(
+        pad(mes.SerialNo, 11) +
+        pad(mes.WorkOrder, 12) +
+        pad(mes.LastState, 12) +
+        pad(`${mes.NonMovingDay}d`, 6) +
+        pad(st.ML || 'PENDING', 9) +
+        pad(hpText, 12) +
+        pad(ptText, 12) +
+        remark + flag
+      );
+    });
+
+    lines.push('========================================================================================');
+    return lines.join('\n');
+  }
+
+  function openOutlookReportModal() {
+    document.getElementById('outlookPreviewBox').innerHTML = buildOutlookHtmlReport();
+    document.getElementById('reportModal').classList.add('open');
+  }
+
+  async function copyRichHtmlElement(elementId, toastMsg) {
+    const box = document.getElementById(elementId);
+    const htmlContent = box.innerHTML;
+    const plainContent = box.innerText;
+
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        const htmlBlob = new Blob([htmlContent], { type: 'text/html' });
+        const textBlob = new Blob([plainContent], { type: 'text/plain' });
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': textBlob })
+        ]);
+        showToast(toastMsg);
+        return;
+      }
+    } catch (err) {
+      console.warn('ClipboardItem fallback triggered:', err);
+    }
+
+    const range = document.createRange();
+    range.selectNodeContents(box);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    document.execCommand('copy');
+    sel.removeAllRanges();
+    showToast(toastMsg);
+  }
+
+  async function copyForOutlook() {
+    await copyRichHtmlElement('outlookPreviewBox', 'Copied formatted table! Paste (Ctrl+V) into Outlook.');
+  }
+
+  async function openOutlookDraft() {
+    await copyForOutlook();
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const subject = encodeURIComponent(`640-423-20 RAIDEN OTC WIP Shift Report - ${dateStr}`);
+    window.location.href = `mailto:?subject=${subject}`;
+  }
+
+  function downloadTxtReport() {
+    const text = buildTxtReport();
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `RAIDEN_OTC_WIP_Report_${new Date().toISOString().slice(0, 10)}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Downloaded TXT report');
+  }
+
+  /* Weekly Audit Log & Summary Report */
+  function setQuickRange(days) {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - (days - 1));
+    document.getElementById('logEndDate').value = end.toISOString().slice(0, 10);
+    document.getElementById('logStartDate').value = start.toISOString().slice(0, 10);
+    loadWeeklyLogs();
+  }
+
+  function openWeeklyLogModal() {
+    if (!document.getElementById('logEndDate').value) {
+      setQuickRange(7);
+    } else {
+      loadWeeklyLogs();
+    }
+    document.getElementById('weeklyModal').classList.add('open');
+  }
+
+  async function loadWeeklyLogs() {
+    const start = document.getElementById('logStartDate').value;
+    const end = document.getElementById('logEndDate').value;
+    const params = new URLSearchParams();
+    if (start) params.set('start', start);
+    if (end) params.set('end', end);
+
+    const res = await fetch(`/api/logs?${params.toString()}`, { cache: 'no-store' });
+    const data = await res.json();
+    cachedWeeklyEvents = data.events || [];
+    document.getElementById('weeklyPreviewBox').innerHTML = buildWeeklyOutlookHtml(cachedWeeklyEvents, start, end);
+  }
+
+  function buildWeeklyOutlookHtml(events, start, end) {
+    const uniqueSns = new Set();
+    let entered = 0, archived = 0, reentry = 0, syncs = 0;
+    const stCounts = {
+      ML: { PASS: 0, VERIFY: 0, FAIL: 0 },
+      HP: { PASS: 0, VERIFY: 0, FAIL: 0 },
+      PT: { PASS: 0, VERIFY: 0, FAIL: 0 }
+    };
+
+    events.forEach(ev => {
+      if (ev.sn) uniqueSns.add(ev.sn);
+      if (ev.event === 'UNIT_ENTERED') entered++;
+      if (ev.event === 'UNIT_ARCHIVED') archived++;
+      if (ev.event === 'UNIT_REENTRY') reentry++;
+      if (ev.event === 'WIP_SYNC') syncs++;
+      if (ev.event === 'STATION_CHANGE' && stCounts[ev.station] && stCounts[ev.station][ev.new_val] !== undefined) {
+        stCounts[ev.station][ev.new_val]++;
+      }
+    });
+
+    const stRows = ['ML', 'HP', 'PT'].map(k => {
+      const s = stCounts[k];
+      return `
+        <tr>
+          <td style="padding:5px 10px; border:1px solid #D6D3D1; font-weight:600; background-color:#FAF9F6;">${k}</td>
+          <td style="padding:5px 10px; border:1px solid #D6D3D1; text-align:center; background-color:#DCECE2; color:#1F4E35; font-weight:600;">${s.PASS}</td>
+          <td style="padding:5px 10px; border:1px solid #D6D3D1; text-align:center; background-color:#F6E9CE; color:#6B4A12; font-weight:600;">${s.VERIFY}</td>
+          <td style="padding:5px 10px; border:1px solid #D6D3D1; text-align:center; background-color:#F4D8D8; color:#6E2424; font-weight:600;">${s.FAIL}</td>
+        </tr>`;
+    }).join('');
+
+    const recentRows = [...events].reverse().slice(0, 120).map(ev => {
+      const actionDesc = ev.event === 'STATION_CHANGE'
+        ? `${ev.station}: ${ev.old_val} &rarr; <strong>${escHtml(ev.new_val)}</strong>`
+        : escHtml(ev.details || ev.note || '');
+      return `
+        <tr>
+          <td style="padding:4px 8px; border:1px solid #D6D3D1; font-family:Consolas,monospace; font-size:11px; color:#57534E;">${escHtml(ev.ts)}</td>
+          <td style="padding:4px 8px; border:1px solid #D6D3D1; font-size:11px; font-weight:600;">${escHtml(ev.event)}</td>
+          <td style="padding:4px 8px; border:1px solid #D6D3D1; font-family:Consolas,monospace; font-weight:600;">${escHtml(ev.sn || '-')}</td>
+          <td style="padding:4px 8px; border:1px solid #D6D3D1; font-family:Consolas,monospace;">${escHtml(ev.work_order || '-')}</td>
+          <td style="padding:4px 8px; border:1px solid #D6D3D1;">${actionDesc}</td>
+          <td style="padding:4px 8px; border:1px solid #D6D3D1; color:#57534E;">${escHtml(ev.tech || ev.client_ip || '')}</td>
+        </tr>`;
+    }).join('');
+
+    return `
+      <div style="font-family:'Segoe UI',Calibri,Arial,sans-serif; color:#1C1917; font-size:13px; line-height:1.45;">
+        <div style="border-bottom:2px solid #292524; padding-bottom:6px; margin-bottom:12px;">
+          <strong style="font-size:15px;">640-423-20 RAIDEN FULL HLA — WEEKLY OTC AUDIT REPORT</strong><br/>
+          <span style="font-size:12px; color:#57534E;">Period: ${escHtml(start || 'Start')} to ${escHtml(end || 'Today')} &nbsp;|&nbsp; Total Logged Events: ${events.length}</span>
+        </div>
+
+        <h3 style="font-size:13px; margin:12px 0 6px; text-transform:uppercase;">1. Weekly Throughput &amp; Queue Movement</h3>
+        <table style="border-collapse:collapse; width:100%; font-size:12px; margin-bottom:12px;">
+          <tr style="background-color:#F4F3EF; color:#57534E;">
+            <th style="padding:6px 8px; border:1px solid #D6D3D1;">Unique SNs Touched</th>
+            <th style="padding:6px 8px; border:1px solid #D6D3D1;">New Units Entered</th>
+            <th style="padding:6px 8px; border:1px solid #D6D3D1;">Units Completed / Exited</th>
+            <th style="padding:6px 8px; border:1px solid #D6D3D1;">Re-Entry Bounces</th>
+            <th style="padding:6px 8px; border:1px solid #D6D3D1;">MES WIP Syncs</th>
+          </tr>
+          <tr style="text-align:center; font-family:Consolas,monospace; font-size:14px; font-weight:600;">
+            <td style="padding:6px 8px; border:1px solid #D6D3D1;">${uniqueSns.size}</td>
+            <td style="padding:6px 8px; border:1px solid #D6D3D1; color:#1E4968;">${entered}</td>
+            <td style="padding:6px 8px; border:1px solid #D6D3D1; color:#1F4E35;">${archived}</td>
+            <td style="padding:6px 8px; border:1px solid #D6D3D1; color:#9A3412;">${reentry}</td>
+            <td style="padding:6px 8px; border:1px solid #D6D3D1;">${syncs}</td>
+          </tr>
+        </table>
+
+        <h3 style="font-size:13px; margin:12px 0 6px; text-transform:uppercase;">2. Station Verification Activity (Logged Transitions)</h3>
+        <table style="border-collapse:collapse; width:420px; max-width:100%; font-size:12px; margin-bottom:14px;">
+          <thead>
+            <tr style="background-color:#F4F3EF; color:#57534E;">
+              <th style="padding:5px 10px; border:1px solid #D6D3D1; text-align:left;">Station</th>
+              <th style="padding:5px 10px; border:1px solid #D6D3D1;">Marked PASS</th>
+              <th style="padding:5px 10px; border:1px solid #D6D3D1;">Marked VERIFY</th>
+              <th style="padding:5px 10px; border:1px solid #D6D3D1;">Marked FAIL</th>
+            </tr>
+          </thead>
+          <tbody>${stRows}</tbody>
+        </table>
+
+        <h3 style="font-size:13px; margin:12px 0 6px; text-transform:uppercase;">3. Chronological Event Log (${events.length === 0 ? '0 events in range' : `Showing latest ${Math.min(events.length, 120)} of ${events.length}`})</h3>
+        <table style="border-collapse:collapse; width:100%; font-size:12px;">
+          <thead>
+            <tr style="background-color:#F4F3EF; color:#57534E; text-align:left;">
+              <th style="padding:5px 8px; border:1px solid #D6D3D1;">Timestamp</th>
+              <th style="padding:5px 8px; border:1px solid #D6D3D1;">Event</th>
+              <th style="padding:5px 8px; border:1px solid #D6D3D1;">Serial No.</th>
+              <th style="padding:5px 8px; border:1px solid #D6D3D1;">Work Order</th>
+              <th style="padding:5px 8px; border:1px solid #D6D3D1;">Detail</th>
+              <th style="padding:5px 8px; border:1px solid #D6D3D1;">Tech / IP</th>
+            </tr>
+          </thead>
+          <tbody>${recentRows || '<tr><td colspan="6" style="padding:10px; text-align:center; color:#78716C; border:1px solid #D6D3D1;">No events recorded in selected date range.</td></tr>'}</tbody>
+        </table>
+      </div>`;
+  }
+
+  async function copyWeeklyForOutlook() {
+    await copyRichHtmlElement('weeklyPreviewBox', 'Copied Weekly Report! Paste (Ctrl+V) into Outlook.');
+  }
+
+  function exportWeeklyLogCSV() {
+    const headers = ['Timestamp', 'Date', 'Event', 'SerialNo', 'WorkOrder', 'MES_Queue', 'Station', 'OldValue', 'NewValue', 'Tech', 'Note', 'ClientIP', 'Details'];
+    const rows = cachedWeeklyEvents.map(ev => [
+      ev.ts || '',
+      ev.date || '',
+      ev.event || '',
+      ev.sn || '',
+      ev.work_order || '',
+      ev.mes_queue || '',
+      ev.station || '',
+      ev.old_val || '',
+      ev.new_val || '',
+      `"${(ev.tech || '').replace(/"/g, '""')}"`,
+      `"${(ev.note || '').replace(/"/g, '""')}"`,
+      ev.client_ip || '',
+      `"${(ev.details || '').replace(/"/g, '""')}"`
+    ].join(','));
+
+    const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const start = document.getElementById('logStartDate').value || 'all';
+    const end = document.getElementById('logEndDate').value || 'today';
+    a.download = `RAIDEN_OTC_AuditLog_${start}_to_${end}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Exported Weekly Audit CSV');
+  }
+
+  function exportCSV() {
+    const units = getActiveUnits();
+    const headers = ['SerialNo', 'WorkOrder', 'MES_Queue', 'LastStateTime', 'IdleDays', 'ML', 'HP', 'PT', 'Tech', 'Note', 'UpdatedAt'];
+    const rows = units.map(u => {
+      const mlPassed = u.stations.ML === 'PASS';
+      const hpVal = !mlPassed ? 'LOCKED_AWAIT_ML' : (u.stations.PT === 'FAIL' && !u.stations.HP ? 'NOT_NEEDED_DEBUG' : (u.stations.HP || 'PENDING'));
+      const ptVal = !mlPassed ? 'LOCKED_AWAIT_ML' : (u.stations.HP === 'FAIL' && !u.stations.PT ? 'NOT_NEEDED_DEBUG' : (u.stations.PT || 'PENDING'));
+      return [
+        u.mes.SerialNo,
+        u.mes.WorkOrder,
+        u.mes.LastState,
+        u.mes.DateTime,
+        u.mes.NonMovingDay,
+        u.stations.ML || 'PENDING',
+        hpVal,
+        ptVal,
+        `"${(u.tech || '').replace(/"/g, '""')}"`,
+        `"${(u.note || '').replace(/"/g, '""')}"`,
+        u.updated_at || ''
+      ].join(',');
+    });
+
+    const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `RAIDEN_OTC_WIP_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  fetchState();
+  setInterval(fetchState, 4000);
+</script>
+</body>
+</html>
